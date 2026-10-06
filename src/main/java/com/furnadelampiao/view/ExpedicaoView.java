@@ -6,6 +6,7 @@ import com.furnadelampiao.domain.PlanoSeguranca;
 import com.furnadelampiao.domain.Setor;
 import com.furnadelampiao.dto.ExpedicaoDetalheDTO;
 import com.furnadelampiao.dto.ExpedicaoResumoDTO;
+import com.furnadelampiao.dto.ParticipanteResumoDTO;
 import com.furnadelampiao.enums.SituacaoExpedicao;
 import com.furnadelampiao.service.ExpedicaoService;
 
@@ -559,13 +560,35 @@ public class ExpedicaoView {
                 "------------------------------");
     }
 
-    private void exibirDetalhes(
-            ExpedicaoDetalheDTO detalhe) {
 
-        System.out.println(
-                "\n=== DETALHES DA EXPEDIÇÃO ===");
+    private void exibirDetalhes(ExpedicaoDetalheDTO detalhe) {
 
-        System.out.println(detalhe);
+        System.out.println("\n=== DETALHES DA EXPEDIÇÃO ===");
+
+        System.out.println("ID: " + detalhe.getId());
+        System.out.println("Código: " + detalhe.getCodigo());
+        System.out.println("Título: " + detalhe.getTitulo());
+        System.out.println("Objetivo: " + detalhe.getObjetivo());
+        System.out.println("Caverna: " + detalhe.getNomeCaverna());
+        System.out.println("Início previsto: " + detalhe.getInicioPrevisto());
+        System.out.println("Término previsto: " + detalhe.getTerminoPrevisto());
+        System.out.println("Orçamento aprovado: R$ " + detalhe.getOrcamentoAprovado());
+        System.out.println("Custo realizado: R$ " + detalhe.getCustoRealizado());
+        System.out.println("Máximo de participantes: " + detalhe.getQtdMaxParticipantes());
+        System.out.println("Situação: " + detalhe.getSituacao());
+        System.out.println("Cancelamento emergencial: " + detalhe.getCancelamentoEmergencial());
+
+        System.out.println("\n--- PARTICIPANTES ---");
+
+        if (detalhe.getParticipantes() == null || detalhe.getParticipantes().isEmpty()) {
+            System.out.println("Nenhum participante cadastrado.");
+        } else {
+            for (ParticipanteResumoDTO participante : detalhe.getParticipantes()) {
+                System.out.println("Nome: " + participante.getNome());
+                System.out.println("Papel: " + participante.getPapel());
+                System.out.println("-------------------------");
+            }
+        }
     }
 
     private void exibirResumo(
