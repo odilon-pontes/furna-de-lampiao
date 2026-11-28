@@ -1,6 +1,6 @@
 package com.furnadelampiao.dto;
 
-import com.furnadelampiao.enums.PapelParticipante;
+import com.furnadelampiao.model.enums.PapelParticipante;
 import lombok.Getter;
 
 import java.time.LocalDate;

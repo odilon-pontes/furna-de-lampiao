@@ -1,11 +1,13 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Relatorio;
+import com.furnadelampiao.model.Relatorio;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface RelatorioRepository extends Repository<Relatorio, Long> {
-    Relatorio buscarPorExpedicaoId(Long expedicaoId);
+import java.util.Optional;
 
-    byte[] buscarArquivoPorRelatorioId(Long id);
+public interface RelatorioRepository extends JpaRepository<Relatorio, Long> {
 
-    Long buscarIdPorExpedicaoId(Long expedicaoId);
+    Optional<Relatorio> findByExpedicaoId(Long expedicaoId);
+
+    // buscarArquivoPorRelatorioId (@Lob arquivoCompleto) fica para a TUR-07.
 }

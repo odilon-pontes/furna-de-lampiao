@@ -1,6 +1,6 @@
 package com.furnadelampiao.dto;
 
-import com.furnadelampiao.enums.SituacaoExpedicao;
+import com.furnadelampiao.model.enums.SituacaoExpedicao;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
