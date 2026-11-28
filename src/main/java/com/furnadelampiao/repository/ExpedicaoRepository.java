@@ -1,23 +1,36 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Expedicao;
-import com.furnadelampiao.enums.SituacaoExpedicao;
 import com.furnadelampiao.dto.ExpedicaoResumoDTO;
-import com.furnadelampiao.dto.ExpedicaoDetalheDTO;
-import java.time.LocalDate;
+import com.furnadelampiao.model.Expedicao;
+import com.furnadelampiao.model.enums.SituacaoExpedicao;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
-public interface ExpedicaoRepository extends Repository<Expedicao, Long> {
+public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long> {
 
-    Expedicao buscarPorCodigo(String codigo);
+    Optional<Expedicao> findByCodigo(String codigo);
 
-    List<Expedicao> listarPorCaverna(Long cavernaId);
+    List<Expedicao> findByCavernaId(Long cavernaId);
 
-    List<Expedicao> listarPorSituacao(SituacaoExpedicao situacao);
+    List<Expedicao> findBySituacao(SituacaoExpedicao situacao);
 
+    @Query("""
+            SELECT new com.furnadelampiao.dto.ExpedicaoResumoDTO(
+                e.codigo, e.titulo, e.caverna.nomeOficial,
+                e.inicioPrevisto, e.terminoPrevisto, e.situacao)
+            FROM Expedicao e
+            WHERE e.inicioPrevisto <= :fimDoDia
+              AND e.terminoPrevisto >= :inicioDoDia
+              AND e.situacao = :situacao
+            ORDER BY e.inicioPrevisto
+            """)
     List<ExpedicaoResumoDTO> listarResumoPorPeriodoESituacao(
-            LocalDate inicio, LocalDate fim, SituacaoExpedicao situacao);
-
-    ExpedicaoDetalheDTO buscarDetalhesPorId(Long id);
+            @Param("inicioDoDia") LocalDateTime inicioDoDia,
+            @Param("fimDoDia") LocalDateTime fimDoDia,
+            @Param("situacao") SituacaoExpedicao situacao);
 }

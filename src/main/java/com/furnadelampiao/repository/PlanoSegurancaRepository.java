@@ -1,8 +1,7 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.PlanoSeguranca;
+import com.furnadelampiao.model.PlanoSeguranca;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface PlanoSegurancaRepository extends Repository<PlanoSeguranca, Long> {
-
-    byte[] buscarMapaRotaPorId(Long id);
+public interface PlanoSegurancaRepository extends JpaRepository<PlanoSeguranca, Long> {
 }

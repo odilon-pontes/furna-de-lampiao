@@ -1,13 +1,14 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Setor;
-import com.furnadelampiao.enums.NivelDificuldadeSetor;
+import com.furnadelampiao.model.Setor;
+import com.furnadelampiao.model.enums.NivelDificuldadeSetor;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface SetorRepository extends Repository<Setor, Long> {
+public interface SetorRepository extends JpaRepository<Setor, Long> {
 
-    List<Setor> listarPorCaverna(Long cavernaId);
+    List<Setor> findByCavernaId(Long cavernaId);
 
-    List<Setor> listarPorNivelDificuldade(NivelDificuldadeSetor nivel);
+    List<Setor> findByNivelEstimadoDificuldade(NivelDificuldadeSetor nivel);
 }

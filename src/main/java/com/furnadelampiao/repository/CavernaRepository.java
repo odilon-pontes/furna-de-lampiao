@@ -1,15 +1,17 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Caverna;
-import com.furnadelampiao.enums.UnidadeFederativa;
+import com.furnadelampiao.model.Caverna;
+import com.furnadelampiao.model.enums.UnidadeFederativa;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
-public interface CavernaRepository extends Repository<Caverna, Long> {
+public interface CavernaRepository extends JpaRepository<Caverna, Long> {
 
-    Caverna buscarPorCodCadastroAmbiental(String codCadastroAmbiental);
+    Optional<Caverna> findByCodCadastroAmbiental(String codCadastroAmbiental);
 
-    List<Caverna> listarPorUf(UnidadeFederativa uf);
+    List<Caverna> findByUf(UnidadeFederativa uf);
 
-    List<Caverna> listarComAcessoPermitido();
+    List<Caverna> findByAcessoAtualmentePermitidoTrue();
 }

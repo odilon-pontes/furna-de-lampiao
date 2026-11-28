@@ -1,15 +1,17 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Movimentacao;
+import com.furnadelampiao.model.Movimentacao;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface MovimentacaoRepository extends Repository<Movimentacao, Long> {
-    List<Movimentacao> buscarPorPessoaId(Long id);
+public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long> {
 
-    List<Movimentacao> buscarPorExpedicaoId(Long id);
+    List<Movimentacao> findByPessoaId(Long pessoaId);
 
-    List<Movimentacao> buscarPorEquipamentoId(Long id);
+    List<Movimentacao> findByExpedicaoId(Long expedicaoId);
 
-    boolean existeMovimentacaoAtivaPorEquipamentoId(Long id);
+    List<Movimentacao> findByEquipamentoId(Long equipamentoId);
+
+    boolean existsByEquipamentoIdAndDataDevolucaoIsNull(Long equipamentoId);
 }

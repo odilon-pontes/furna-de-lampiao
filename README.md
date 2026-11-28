@@ -4,9 +4,10 @@ Sistema para gerenciamento de cavernas, setores, expedições e profissionais en
 
 ## Stack
 
-- Java 11
-- JPA 2.2
-- Hibernate 5.6
+- Java 17
+- Spring Boot 3.5 (web, data-jpa, validation)
+- Jakarta Persistence / Hibernate 6
+- MapStruct
 - PostgreSQL 15
 - Maven
 - Lombok
@@ -15,36 +16,26 @@ Sistema para gerenciamento de cavernas, setores, expedições e profissionais en
 ## Estrutura
 
 ```text
-.
-├── src
-│   ├── main
-│   │   ├── java/com
-│   │   │   └── furnadelampiao
-│   │   │        ├── domain
-│   │   │        ├── enums
-│   │   │        ├── repository
-│   │   │        ├── service
-│   │            ├── seed
-│   │   │        │   
-│   │   │        └── Main.java
-│   │   └── resources
-│   │       └── META-INF
-│   │           └── persistence.xml
-│   └── test
-├── docker-compose.yml
-├── pom.xml
-└── README.md
+src/main/java/com/furnadelampiao
+├── FurnaDeLampiaoApplication.java
+├── config
+├── controller
+├── dto
+├── exception
+├── mapper
+├── model          (entidades JPA)
+│   └── enums
+├── repository     (Spring Data JPA)
+└── service
+src/main/resources/application.yml
 ```
 ## Diagrama de classes
 ![SystemClassDiagram](docs/SystemClassDiagram.svg)
 
-## Seed
+## Executar
 ```bash
-mvn compile exec:java "-Dexec.mainClass=com.furnadelampiao.seed.SeedRunner"
-```
-ou 
-```bash
-make seed
+make db-up
+mvn spring-boot:run
 ```
 
 ## Docker
