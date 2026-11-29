@@ -1,4 +1,4 @@
-package com.furnadelampiao.dto;
+package com.furnadelampiao.dto.login;
 
 public record LoginResponse(
         String accessToken,

@@ -1,7 +1,7 @@
 package com.furnadelampiao.controller;
 
-import com.furnadelampiao.dto.LoginRequest;
-import com.furnadelampiao.dto.LoginResponse;
+import com.furnadelampiao.dto.login.LoginRequest;
+import com.furnadelampiao.dto.login.LoginResponse;
 import com.furnadelampiao.security.JwtTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;

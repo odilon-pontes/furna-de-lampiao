@@ -1,6 +1,6 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.dto.ExpedicaoResumoDTO;
+import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
 import com.furnadelampiao.model.Expedicao;
 import com.furnadelampiao.model.enums.SituacaoExpedicao;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,7 +20,7 @@ public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long> {
     List<Expedicao> findBySituacao(SituacaoExpedicao situacao);
 
     @Query("""
-            SELECT new com.furnadelampiao.dto.ExpedicaoResumoDTO(
+            SELECT new com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse(
                 e.codigo, e.titulo, e.caverna.nomeOficial,
                 e.inicioPrevisto, e.terminoPrevisto, e.situacao)
             FROM Expedicao e
@@ -29,7 +29,7 @@ public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long> {
               AND e.situacao = :situacao
             ORDER BY e.inicioPrevisto
             """)
-    List<ExpedicaoResumoDTO> listarResumoPorPeriodoESituacao(
+    List<ExpedicaoResumoResponse> listarResumoPorPeriodoESituacao(
             @Param("inicioDoDia") LocalDateTime inicioDoDia,
             @Param("fimDoDia") LocalDateTime fimDoDia,
             @Param("situacao") SituacaoExpedicao situacao);
