@@ -8,13 +8,6 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * Corpo de $( [ $kind = Create ] && echo 'POST /cavernas' || echo 'PUT /cavernas/{id}' ).
- *
- * <p>Nao ha campo {@code id}: o id vem da URL (ou e gerado). Como a anotacao abaixo
- * desliga o "ignorar desconhecidos", qualquer {@code id} (ou {@code setores}) enviado no
- * JSON resulta em 400 em vez de ser descartado em silencio.
- */
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record CavernaCreateRequest(
         @NotBlank @Size(max = 50)
