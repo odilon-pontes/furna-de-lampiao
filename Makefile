@@ -10,6 +10,9 @@ db-down:
 db-logs:
 	docker compose logs -f postgres
 
+seed:
+	docker compose exec -T postgres psql -U postgres -d furna_db < scripts/seed.sql
+
 test:
 	mvn test
 
