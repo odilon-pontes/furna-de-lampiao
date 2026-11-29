@@ -1,8 +1,10 @@
 package com.furnadelampiao.security;
 
-import com.furnadelampiao.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface UsuarioRepository extends Repository<Usuario, Long> {
+import java.util.Optional;
 
-    Usuario buscarPorUsername(String username);
+public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+
+    Optional<Usuario> findByUsername(String username);
 }
