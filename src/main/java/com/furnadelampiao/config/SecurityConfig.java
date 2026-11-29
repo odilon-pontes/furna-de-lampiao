@@ -38,7 +38,6 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(ENDPOINTS_PUBLICOS).permitAll()
-                        // Usuários: somente ADMINISTRADOR (precisa vir antes das regras genéricas)
                         .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/api/**")
                                 .hasAnyRole("CONSULTA", "PESQUISADOR", "ADMINISTRADOR")
@@ -46,17 +45,14 @@ public class SecurityConfig {
                                 .hasAnyRole("PESQUISADOR", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.PUT, "/api/**")
                                 .hasAnyRole("PESQUISADOR", "ADMINISTRADOR")
-                        // PATCH não consta na spec; tratado como escrita para não ficar aberto a CONSULTA
                         .requestMatchers(HttpMethod.PATCH, "/api/**")
                                 .hasAnyRole("PESQUISADOR", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/**")
                                 .hasAnyRole("PESQUISADOR", "ADMINISTRADOR")
                         .anyRequest().authenticated())
-                // 401/403 que chegam pelo ExceptionTranslationFilter (sem token, @PreAuthorize)
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
-                // 401/403 gerados pelo filtro do resource server (token inválido/expirado)
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
