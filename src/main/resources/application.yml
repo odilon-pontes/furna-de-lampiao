@@ -24,3 +24,7 @@ app:
   jwt:
     secret: ${JWT_SECRET:troque-esta-chave-por-uma-chave-secreta-de-pelo-menos-32-bytes}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
