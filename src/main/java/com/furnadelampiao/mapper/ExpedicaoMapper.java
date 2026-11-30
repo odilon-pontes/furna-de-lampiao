@@ -100,7 +100,7 @@ public class ExpedicaoMapper {
                 expedicao.getObjetivo(),
                 expedicao.getInicioPrevisto(),
                 expedicao.getTerminoPrevisto(),
-                expedicao.getOrcamentoAprovado()
+                expedicao.getSituacao()
         );
     }
 

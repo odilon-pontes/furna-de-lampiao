@@ -17,6 +17,8 @@ public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long> {
 
     List<Expedicao> findByCavernaId(Long cavernaId);
 
+    long countByCavernaId(Long cavernaId);
+
     List<Expedicao> findBySituacao(SituacaoExpedicao situacao);
 
     @Query("""
