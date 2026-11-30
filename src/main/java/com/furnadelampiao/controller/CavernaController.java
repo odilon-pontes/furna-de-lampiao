@@ -25,7 +25,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/cavernas")
+@RequestMapping(value = "/api/cavernas", name = "Cavernas")
 public class CavernaController {
 
     private final CavernaService cavernaService;

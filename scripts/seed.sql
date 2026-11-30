@@ -222,16 +222,14 @@ WHERE NOT EXISTS (SELECT 1 FROM tb_autorizacao_ambiental a WHERE a.num = v.num A
 
 -- ---------------------------------------------------------------------
 -- Relatorio (1 por expedicao)
--- arquivo_completo: hoje a coluna e `oid` (@Lob byte[] no Hibernate 6),
--- entao usamos lo_from_bytea. Se a TUR-07 trocar a coluna para `bytea`,
--- substituir lo_from_bytea(0, X) por apenas X.
+-- arquivo_completo: coluna bytea (TUR-07: @Lob -> bytea).
 -- FIXME(dados): datas de submissao anteriores as datas das expedicoes
 -- (herdado do seed Java).
 -- ---------------------------------------------------------------------
 INSERT INTO tb_relatorio (titulo, resumo, dt_submissao, numero_paginas, situacao,
                           arquivo_completo, publicacao_autorizada, expedicao_id)
 SELECT v.titulo, v.resumo, v.dt, v.paginas, v.situacao,
-       lo_from_bytea(0, convert_to('Relatório fictício da Expedição ' || v.n, 'UTF8')),
+       convert_to('Relatório fictício da Expedição ' || v.n, 'UTF8'),
        v.publicar, e.id
 FROM (VALUES
 (1,  'Relatório da Expedição Caverna do Diabo',     'Relatório final contendo os resultados da exploração e levantamento da caverna.',          TIMESTAMP '2026-01-20 14:30', 25, 'APROVADO',      true,  'EXP-2026-001'),
