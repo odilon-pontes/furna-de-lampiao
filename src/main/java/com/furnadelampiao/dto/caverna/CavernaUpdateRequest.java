@@ -1,5 +1,6 @@
 package com.furnadelampiao.dto.caverna;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.furnadelampiao.model.enums.UnidadeFederativa;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@JsonIgnoreProperties(ignoreUnknown = false)
 public record CavernaUpdateRequest(
 
         @NotBlank
