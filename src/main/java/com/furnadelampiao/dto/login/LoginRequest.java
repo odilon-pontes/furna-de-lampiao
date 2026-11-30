@@ -1,4 +1,4 @@
-package com.furnadelampiao.dto;
+package com.furnadelampiao.dto.login;
 
 import jakarta.validation.constraints.NotBlank;
 
