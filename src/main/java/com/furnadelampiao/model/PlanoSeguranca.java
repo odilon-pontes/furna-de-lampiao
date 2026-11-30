@@ -1,6 +1,8 @@
 package com.furnadelampiao.model;
 
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -41,10 +43,19 @@ public class PlanoSeguranca {
     @Column(name = "necessidade_equipe_medica", nullable = false)
     private Boolean necessidadeEquipeMedica = false;
 
-    @Lob
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "mapa_rota")
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "mapa_rota", columnDefinition = "bytea")
     private byte[] mapaRota;
+
+    @Column(name = "mapa_rota_nome_arquivo", length = 255)
+    private String mapaRotaNomeArquivo;
+
+    @Column(name = "mapa_rota_content_type", length = 50)
+    private String mapaRotaContentType;
+
+    @Column(name = "mapa_rota_tamanho_bytes")
+    private Long mapaRotaTamanhoBytes;
 
     @Setter(AccessLevel.PACKAGE)
     @OneToOne(mappedBy = "planoSeguranca", fetch = FetchType.LAZY)
