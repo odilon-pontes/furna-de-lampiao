@@ -10,15 +10,6 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Escreve um {@link ApiError} como JSON direto na resposta, para uso fora do
- * MVC (filtros, AuthenticationEntryPoint, AccessDeniedHandler do Spring Security).
- *
- * <pre>
- * apiErrorWriter.write(request, response, HttpStatus.UNAUTHORIZED, "Autenticação necessária.");
- * apiErrorWriter.write(request, response, HttpStatus.FORBIDDEN, "Acesso negado.");
- * </pre>
- */
 @Component
 public class ApiErrorWriter {
 
@@ -29,7 +20,7 @@ public class ApiErrorWriter {
     }
 
     public void write(HttpServletRequest request, HttpServletResponse response,
-                      HttpStatus status, String message) throws IOException {
+            HttpStatus status, String message) throws IOException {
         if (response.isCommitted()) {
             return;
         }

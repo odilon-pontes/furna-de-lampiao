@@ -242,7 +242,7 @@ Nas associações `@OneToOne(mappedBy = ...)` (`Expedicao.relatorio` e `PlanoSeg
 ### 9.1 Expedições por período e situação
 
 ```jpql
-SELECT new com.furnadelampiao.dto.ExpedicaoResumoDTO(
+SELECT new com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse(
     e.codigo, e.titulo, e.caverna.nomeOficial,
     e.inicioPrevisto, e.terminoPrevisto, e.situacao)
 FROM Expedicao e

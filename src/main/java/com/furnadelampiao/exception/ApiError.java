@@ -3,7 +3,6 @@ package com.furnadelampiao.exception;
 import java.time.Instant;
 import java.util.List;
 
-/** Corpo padrão de erro devolvido pela API. */
 public record ApiError(
         Instant timestamp,
         int status,

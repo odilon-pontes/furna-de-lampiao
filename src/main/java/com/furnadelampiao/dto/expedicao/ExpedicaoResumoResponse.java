@@ -1,16 +1,15 @@
 package com.furnadelampiao.dto.expedicao;
 
-import java.math.BigDecimal;
+import com.furnadelampiao.model.enums.SituacaoExpedicao;
+
 import java.time.LocalDateTime;
 
-import jakarta.validation.constraints.PositiveOrZero;
-
 public record ExpedicaoResumoResponse(
-    String codigo,
-    String titulo,
-    String objetivo,
-    LocalDateTime inicioPrevisto,
-    LocalDateTime terminoPrevisto,
-    @PositiveOrZero 
-    BigDecimal orcamentoAprovado
-) {}
+        String codigo,
+        String titulo,
+        String nomeCaverna,
+        LocalDateTime inicioPrevisto,
+        LocalDateTime terminoPrevisto,
+        SituacaoExpedicao situacao
+) {
+}

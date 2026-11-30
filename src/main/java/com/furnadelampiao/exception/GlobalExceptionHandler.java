@@ -36,16 +36,9 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /**
-     * Excecoes do Spring Security que NAO podem ser tratadas aqui: precisam chegar ao
-     * ExceptionTranslationFilter (401/403). Comparadas por nome para nao exigir a
-     * dependencia do Spring Security neste momento.
-     */
     private static final Set<String> SECURITY_EXCEPTIONS = Set.of(
             "org.springframework.security.access.AccessDeniedException",
             "org.springframework.security.core.AuthenticationException");
-
-    // ---------- Excecoes de negocio ----------
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ApiError> handleNaoEncontrado(RecursoNaoEncontradoException ex, HttpServletRequest req) {
@@ -62,9 +55,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, List.of());
     }
 
-    // ---------- Validacao / leitura da requisicao ----------
-
-    /** Cobre MethodArgumentNotValidException (que estende BindException). */
     @ExceptionHandler(BindException.class)
     public ResponseEntity<ApiError> handleBind(BindException ex, HttpServletRequest req) {
         List<ApiFieldError> errors = new ArrayList<>();
@@ -76,14 +66,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Dados da requisição inválidos.", req, errors);
     }
 
-    /** Validacao de parametros de metodo (@RequestParam/@PathVariable com constraints), Spring 6.1+. */
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<ApiError> handleMethodValidation(HandlerMethodValidationException ex, HttpServletRequest req) {
+    public ResponseEntity<ApiError> handleMethodValidation(HandlerMethodValidationException ex,
+            HttpServletRequest req) {
         List<ApiFieldError> errors = new ArrayList<>();
         ex.getParameterValidationResults().forEach(r -> {
             String nome = r.getMethodParameter().getParameterName();
-            r.getResolvableErrors().forEach(e ->
-                    errors.add(new ApiFieldError(nome != null ? nome : "parametro", e.getDefaultMessage())));
+            r.getResolvableErrors().forEach(
+                    e -> errors.add(new ApiFieldError(nome != null ? nome : "parametro", e.getDefaultMessage())));
         });
         return build(HttpStatus.BAD_REQUEST, "Dados da requisição inválidos.", req, errors);
     }
@@ -116,8 +106,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, msg, req, List.of(new ApiFieldError(ex.getName(), msg)));
     }
 
-    // ---------- Persistencia / upload ----------
-
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest req) {
         log.warn("Violação de integridade em {}: {}", req.getRequestURI(), ex.getMostSpecificCause().getMessage());
@@ -126,10 +114,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleMaxUpload(MaxUploadSizeExceededException ex, HttpServletRequest req) {
-        return build(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo enviado excede o tamanho máximo permitido.", req, List.of());
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo enviado excede o tamanho máximo permitido.", req,
+                List.of());
     }
-
-    // ---------- Erros padrao do Spring MVC (405, 415, 404 de rota, etc.) ----------
 
     @ExceptionHandler({
             HttpRequestMethodNotSupportedException.class,
@@ -147,19 +134,14 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(status.value(), msg, req.getRequestURI()));
     }
 
-    // ---------- Fallback ----------
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneric(Exception ex, HttpServletRequest req) throws Exception {
         if (isSecurityException(ex)) {
-            // Repropaga para o ExceptionTranslationFilter responder 401/403.
             throw ex;
         }
         log.error("Erro inesperado em {} {}", req.getMethod(), req.getRequestURI(), ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor.", req, List.of());
     }
-
-    // ---------- helpers ----------
 
     private static boolean isSecurityException(Throwable ex) {
         for (Throwable t = ex; t != null; t = (t.getCause() == t ? null : t.getCause())) {
@@ -178,7 +160,7 @@ public class GlobalExceptionHandler {
     }
 
     private static ResponseEntity<ApiError> build(HttpStatus status, String message,
-                                                   HttpServletRequest req, List<ApiFieldError> fieldErrors) {
+            HttpServletRequest req, List<ApiFieldError> fieldErrors) {
         return ResponseEntity.status(status)
                 .body(ApiError.of(status.value(), message, req.getRequestURI(), fieldErrors));
     }
