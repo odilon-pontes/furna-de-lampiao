@@ -97,7 +97,9 @@ public class ExpedicaoMapper {
         return new ExpedicaoResumoResponse(
                 expedicao.getCodigo(),
                 expedicao.getTitulo(),
-                expedicao.getObjetivo(),
+                expedicao.getCaverna() == null
+                        ? null
+                        : expedicao.getCaverna().getNomeOficial(),
                 expedicao.getInicioPrevisto(),
                 expedicao.getTerminoPrevisto(),
                 expedicao.getSituacao()

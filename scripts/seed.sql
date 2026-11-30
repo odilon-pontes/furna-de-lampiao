@@ -363,6 +363,32 @@ FROM (VALUES
 JOIN tb_coleta_cientifica c ON c.data_hora_coleta = v.coleta_dh
 ON CONFLICT (cod_campo) DO NOTHING;
 
+-- ---------------------------------------------------------------------
+-- Usuarios de demonstracao (um por perfil). Senha em BCrypt via pgcrypto.
+-- Ao contrario das demais secoes, reaplicar o seed REDEFINE a senha e o
+-- estado destes tres usuarios, para as credenciais do README sempre valerem.
+-- ---------------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+INSERT INTO tb_usuario (username, senha_hash, ativo)
+VALUES
+('admin',       crypt('admin123',       gen_salt('bf', 10)), true),
+('pesquisador', crypt('pesquisador123', gen_salt('bf', 10)), true),
+('consulta',    crypt('consulta123',    gen_salt('bf', 10)), true)
+ON CONFLICT (username) DO UPDATE
+   SET senha_hash = EXCLUDED.senha_hash,
+       ativo      = EXCLUDED.ativo;
+
+INSERT INTO tb_usuario_perfil (usuario_id, perfil)
+SELECT u.id, v.perfil
+FROM (VALUES
+        ('admin',       'ADMINISTRADOR'),
+        ('pesquisador', 'PESQUISADOR'),
+        ('consulta',    'CONSULTA')
+     ) AS v (username, perfil)
+JOIN tb_usuario u ON u.username = v.username
+ON CONFLICT DO NOTHING;
+
 COMMIT;
 
 -- Resumo
@@ -380,4 +406,6 @@ UNION ALL SELECT 'tb_participacao', count(*) FROM tb_participacao
 UNION ALL SELECT 'tb_coleta_cientifica', count(*) FROM tb_coleta_cientifica
 UNION ALL SELECT 'tb_equipamento', count(*) FROM tb_equipamento
 UNION ALL SELECT 'tb_movimentacao', count(*) FROM tb_movimentacao
-UNION ALL SELECT 'tb_amostra', count(*) FROM tb_amostra;
+UNION ALL SELECT 'tb_amostra', count(*) FROM tb_amostra
+UNION ALL SELECT 'tb_usuario', count(*) FROM tb_usuario
+UNION ALL SELECT 'tb_usuario_perfil', count(*) FROM tb_usuario_perfil;

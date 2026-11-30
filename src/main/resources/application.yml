@@ -36,3 +36,6 @@ app:
   upload:
     mapa-rota:
       max-size: 5MB
+springdoc:
+  swagger-ui:
+    persist-authorization: true
