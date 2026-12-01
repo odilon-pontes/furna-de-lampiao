@@ -2,7 +2,9 @@ package com.furnadelampiao.service;
 
 import com.furnadelampiao.dto.expedicao.ExpedicaoCreateRequest;
 import com.furnadelampiao.dto.expedicao.ExpedicaoResponse;
+import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
 import com.furnadelampiao.dto.expedicao.ExpedicaoUpdateRequest;
+import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
 import com.furnadelampiao.exception.ConflitoNegocioException;
 import com.furnadelampiao.exception.RecursoNaoEncontradoException;
 import com.furnadelampiao.exception.RegraNegocioException;
@@ -12,6 +14,9 @@ import com.furnadelampiao.model.Expedicao;
 import com.furnadelampiao.model.PlanoSeguranca;
 import com.furnadelampiao.model.Setor;
 import com.furnadelampiao.repository.*;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,6 +72,11 @@ public class ExpedicaoService {
     @Transactional(readOnly = true)
     public List<ExpedicaoResponse> listar() {
         return expedicaoRepository.findAll().stream().map(expedicaoMapper::toResponse).toList();
+    }
+
+    @Transactional (readOnly = true)
+    public Page<ExpedicaoResumoResponse> listarComFiltro(ExpedicaoFiltro filtro, Pageable pageable) {
+        return expedicaoRepository.buscaExpedicaoFiltro(filtro, pageable);
     }
 
     @Transactional(readOnly = true)
