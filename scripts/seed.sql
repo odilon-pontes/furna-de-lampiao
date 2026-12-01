@@ -106,7 +106,9 @@ FROM (VALUES
 ('CAV-007', 'Galeria das Estalactites', 'MODERADO', 22.00, 360.00, 'Galeria com grande concentração de formações minerais',                      15.00, 'DISPONIVEL'),
 ('CAV-008', 'Galeria da Onça',          'ALTO',     35.00, 410.00, 'Trecho de difícil acesso com piso irregular e baixa iluminação natural',      30.00, 'DISPONIVEL'),
 ('CAV-009', 'Salão do Janelão',         'BAIXO',    15.00, 520.00, 'Grande salão com abertura natural e boa circulação de ar',                     7.00, 'DISPONIVEL'),
-('CAV-010', 'Galeria da Mangabeira',    'MODERADO', 25.00, 390.00, 'Galeria com trechos inclinados e formações minerais preservadas',              18.00, 'DISPONIVEL')
+('CAV-010', 'Galeria da Mangabeira',    'MODERADO', 25.00, 390.00, 'Galeria com trechos inclinados e formações minerais preservadas',              18.00, 'DISPONIVEL'),
+('CAV-001', 'Salão das Colunas',        'MODERADO', 14.00, 180.00, 'Salão com colunas de calcita e piso regular',                                12.00, 'DISPONIVEL'),
+('CAV-001', 'Rio Subterrâneo',          'EXTREMO',  30.00, 260.00, 'Trecho com rio permanente e risco elevado de cheia',                       60.00, 'EM_MONITORAMENTO')
 ) AS v (cav, den, nivel, prof, ext, descr, risco, cond)
 JOIN tb_caverna c ON c.cod_cadastro_ambiental = v.cav
 WHERE NOT EXISTS (SELECT 1 FROM tb_setor s WHERE s.caverna_id = c.id AND s.denominacao = v.den);
@@ -161,7 +163,27 @@ INSERT INTO _seed_exp VALUES
 ('EXP-2026-010', 'Avaliação da Gruta da Mangabeira',        'Inventário ambiental e avaliação das condições de conservação',
  '2026-12-15 08:00', '2026-12-17 17:00', 11000.00, 10000.00, 7,  'CAV-010', 'Galeria da Mangabeira',
  ARRAY['Interromper a atividade.','Seguir a rota de saída indicada.','Comunicar qualquer ocorrência à coordenação.'],
- -13.8100, -41.3000, 25, false);
+ -13.8100, -41.3000, 25, false),
+('EXP-2026-011', 'Segunda campanha na Caverna do Diabo', 'Mapeamento complementar de galerias laterais e monitoramento de umidade',
+ '2026-11-30 08:00', '2026-12-03 17:00', 9500.00, 2500.00, 6, 'CAV-001', 'Galeria Principal',
+ ARRAY['Evacuar pela entrada principal.','Manter o grupo reunido.','Comunicar a equipe de apoio.'],
+ -24.5278, -48.6986, 30, false),
+('EXP-2026-012', 'Levantamento hidrológico do Rio Subterrâneo', 'Medição de vazão e coleta de amostras de água ao longo do curso subterrâneo',
+ '2027-01-12 07:30', '2027-01-14 18:00', 22000.00, 0.00, 8, 'CAV-001', 'Galeria Principal',
+ ARRAY['Interromper a medição imediatamente.','Retornar pela rota elevada.','Acionar a equipe externa.'],
+ -24.5280, -48.6990, 20, true),
+('EXP-2026-013', 'Prospecção de novas galerias em Santana', 'Prospecção espeleológica de trechos ainda não mapeados',
+ '2027-02-02 08:00', '2027-02-04 17:00', 30000.00, 0.00, 10, 'CAV-002', NULL,
+ ARRAY['Retornar pela rota mapeada.','Realizar conferência dos participantes.','Acionar a equipe de emergência.'],
+ -24.5167, -48.6992, 15, true),
+('EXP-2026-014', 'Registro fotográfico da Gruta Azul', 'Documentação fotográfica das formações calcárias para catálogo',
+ '2026-12-20 09:00', '2026-12-21 16:00', 5000.00, 0.00, 5, 'CAV-004', 'Galeria Azul',
+ ARRAY['Suspender o registro.','Seguir a rota de saída indicada.','Reunir todos no ponto externo.'],
+ -21.1261, -56.4828, 30, false),
+('EXP-2026-015', 'Reavaliação geológica da Torrinha', 'Análise comparativa das formações com o levantamento anterior',
+ '2026-09-14 07:00', '2026-09-16 18:00', 20000.00, 21500.00, 7, 'CAV-006', 'Galeria Profunda',
+ ARRAY['Retornar pela galeria principal.','Manter comunicação entre os integrantes.','Acionar a equipe externa.'],
+ -12.3167, -41.6167, 25, false);
 
 DO $$
 DECLARE
@@ -204,6 +226,44 @@ JOIN tb_expedicao e ON e.codigo = x.codigo
 JOIN tb_setor s     ON s.denominacao = x.setor
 WHERE NOT EXISTS (SELECT 1 FROM tb_expedicao_setor es WHERE es.expedicao_id = e.id AND es.setor_id = s.id);
 
+-- Setores adicionais (expedicoes com mais de um setor)
+INSERT INTO tb_expedicao_setor (expedicao_id, setor_id)
+SELECT e.id, s.id
+FROM (VALUES
+('EXP-2026-001', 'Rio Subterrâneo'),
+('EXP-2026-011', 'Salão das Colunas'),
+('EXP-2026-012', 'Salão das Colunas'),
+('EXP-2026-012', 'Rio Subterrâneo')
+) AS v (exp_cod, setor_den)
+JOIN tb_expedicao e ON e.codigo = v.exp_cod
+JOIN tb_setor s     ON s.denominacao = v.setor_den
+WHERE NOT EXISTS (SELECT 1 FROM tb_expedicao_setor es WHERE es.expedicao_id = e.id AND es.setor_id = s.id);
+
+-- Situacao, cancelamento e custo realizado por expedicao (cenarios para os filtros).
+-- Reaplicar o seed redefine estes tres campos para as expedicoes do seed.
+UPDATE tb_expedicao e
+SET situacao = v.situacao,
+    cancelamento_emergencial = v.cancel,
+    custo_realizado = v.custo
+FROM (VALUES
+('EXP-2026-001', 'CONCLUIDA',    false, 15000.00::numeric),
+('EXP-2026-002', 'CONCLUIDA',    false, 10000.00::numeric),
+('EXP-2026-003', 'CANCELADA',    true,   1200.00::numeric),
+('EXP-2026-004', 'CANCELADA',    false,     0.00::numeric),
+('EXP-2026-005', 'PLANEJADA',    false, NULL::numeric),
+('EXP-2026-006', 'CONCLUIDA',    false, 18000.00::numeric),
+('EXP-2026-007', 'PLANEJADA',    false, NULL::numeric),
+('EXP-2026-008', 'EM_ANDAMENTO', false,  3000.00::numeric),
+('EXP-2026-009', 'AUTORIZADA',   false, NULL::numeric),
+('EXP-2026-010', 'AUTORIZADA',   false, NULL::numeric),
+('EXP-2026-011', 'EM_ANDAMENTO', false,  2500.00::numeric),
+('EXP-2026-012', 'PLANEJADA',    false, NULL::numeric),
+('EXP-2026-013', 'PLANEJADA',    false, NULL::numeric),
+('EXP-2026-014', 'AUTORIZADA',   false, NULL::numeric),
+('EXP-2026-015', 'CONCLUIDA',    false, 21500.00::numeric)
+) AS v (codigo, situacao, cancel, custo)
+WHERE e.codigo = v.codigo;
+
 -- ---------------------------------------------------------------------
 -- Autorizacao ambiental
 -- ---------------------------------------------------------------------
@@ -215,7 +275,14 @@ FROM (VALUES
 (1003, 'IBAMA',  DATE '2026-07-10', DATE '2026-12-31', 'EXPIRADA', 'Autorização encerrada por término da validade.',     'EXP-2026-003'),
 (1004, 'ICMBio', DATE '2026-06-20', DATE '2026-12-20', 'NEGADA',   'Solicitação não aprovada pelo órgão ambiental.',    'EXP-2026-004'),
 (1005, 'IBAMA',  DATE '2026-09-10', DATE '2027-09-10', 'PENDENTE', 'Aguardando análise do órgão ambiental.',            'EXP-2026-005'),
-(1006, 'ICMBio', DATE '2026-09-12', DATE '2027-09-12', 'VIGENTE',  'Autorização ambiental vigente.',                    'EXP-2026-006')
+(1006, 'ICMBio', DATE '2026-09-12', DATE '2027-09-12', 'VIGENTE',  'Autorização ambiental vigente.',                    'EXP-2026-006'),
+(1007, 'ICMBio', DATE '2026-11-15', DATE '2027-11-15', 'VIGENTE',  'Autorização vigente para inspeção estrutural.',        'EXP-2026-008'),
+(1008, 'IBAMA',  DATE '2026-11-20', DATE '2027-11-20', 'VIGENTE',  'Autorização vigente para levantamento cartográfico.',  'EXP-2026-009'),
+(1009, 'ICMBio', DATE '2026-11-22', DATE '2027-11-22', 'VIGENTE',  'Autorização vigente para inventário ambiental.',       'EXP-2026-010'),
+(1010, 'IBAMA',  DATE '2026-11-10', DATE '2027-11-10', 'VIGENTE',  'Autorização vigente para campanha complementar.',      'EXP-2026-011'),
+(1013, 'ICMBio', DATE '2026-11-12', DATE '2027-01-31', 'PENDENTE', 'Renovação em análise pelo órgão ambiental.',           'EXP-2026-011'),
+(1011, 'ICMBio', DATE '2026-11-25', DATE '2027-11-25', 'VIGENTE',  'Autorização vigente para registro fotográfico.',       'EXP-2026-014'),
+(1012, 'IBAMA',  DATE '2026-08-01', DATE '2026-10-31', 'EXPIRADA', 'Autorização expirada após a conclusão da expedição.', 'EXP-2026-015')
 ) AS v (num, orgao, emissao, validade, situacao, obs, exp_cod)
 JOIN tb_expedicao e ON e.codigo = v.exp_cod
 WHERE NOT EXISTS (SELECT 1 FROM tb_autorizacao_ambiental a WHERE a.num = v.num AND a.expedicao_id = e.id);
@@ -262,7 +329,14 @@ FROM (VALUES
 ('78901234566', 'EXP-2026-005', 'COORDENADOR',        DATE '2026-10-15', 420.00, 6, false, 'Participação condicionada à confirmação do cronograma.'),
 ('89012345677', 'EXP-2026-006', 'FOTOGRAFO',          DATE '2026-10-18', 290.00, 3, true,  'Responsável pela orientação durante a exploração.'),
 ('90123456788', 'EXP-2026-007', 'TECNICO',            DATE '2026-10-20', 390.00, 4, true,  'Responsável pela coleta de amostras.'),
-('01234567899', 'EXP-2026-008', 'TECNICO',            DATE '2026-10-22', 310.00, 5, false, 'Participante aguardando confirmação logística.')
+('01234567899', 'EXP-2026-008', 'TECNICO',            DATE '2026-10-22', 310.00, 5, false, 'Participante aguardando confirmação logística.'),
+('10293847561', 'EXP-2026-011', 'PESQUISADOR',        DATE '2026-11-20', 350.00, 4, true,  'Responsável pelo mapeamento complementar.'),
+('22233344450', 'EXP-2026-011', 'GUIA_ESPELEOLOGICO', DATE '2026-11-21', 280.00, 4, true,  'Guia do acesso às galerias laterais.'),
+('34567890122', 'EXP-2026-011', 'TECNICO',            DATE '2026-11-22', 310.00, 4, false, 'Aguardando confirmação logística.'),
+('45678901233', 'EXP-2026-014', 'COORDENADOR',        DATE '2026-12-05', 420.00, 2, true,  'Coordenação do registro fotográfico.'),
+('56789012344', 'EXP-2026-014', 'FOTOGRAFO',          DATE '2026-12-06', 290.00, 2, true,  'Fotógrafo responsável pelo catálogo.'),
+('67890123455', 'EXP-2026-015', 'PESQUISADOR',        DATE '2026-09-01', 400.00, 3, true,  'Análise geológica comparativa.'),
+('78901234566', 'EXP-2026-015', 'AUXILIAR',           DATE '2026-09-02', 275.00, 3, true,  'Apoio de campo durante a reavaliação.')
 ) AS v (cpf, exp_cod, papel, dt, diaria, dias, presenca, obs)
 JOIN tb_pessoa p    ON p.cpf = v.cpf
 JOIN tb_expedicao e ON e.codigo = v.exp_cod
@@ -409,3 +483,6 @@ UNION ALL SELECT 'tb_movimentacao', count(*) FROM tb_movimentacao
 UNION ALL SELECT 'tb_amostra', count(*) FROM tb_amostra
 UNION ALL SELECT 'tb_usuario', count(*) FROM tb_usuario
 UNION ALL SELECT 'tb_usuario_perfil', count(*) FROM tb_usuario_perfil;
+
+-- Expedicoes por situacao
+SELECT situacao, count(*) AS qtd FROM tb_expedicao GROUP BY situacao ORDER BY situacao;

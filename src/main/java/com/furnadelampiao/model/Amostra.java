@@ -5,6 +5,9 @@ import com.furnadelampiao.model.enums.CondicaoConservacaoAmostra;
 import com.furnadelampiao.model.enums.UnidadeMedida;
 import lombok.*;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -46,9 +49,9 @@ public class Amostra {
     @Column(name = "indicacao_material_perigoso", nullable = false)
     private Boolean indicacaoMaterialPerigoso = false;
 
-    @Lob
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "fotografia")
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "fotografia", columnDefinition = "bytea")
     private byte[] fotografia;
 
     @Column(columnDefinition = "TEXT")
