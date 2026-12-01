@@ -7,6 +7,8 @@ import java.util.List;
 
 public interface ParticipacaoRepository extends JpaRepository<Participacao, Long> {
 
+    boolean existsByExpedicaoId(Long expedicaoId);
+
     List<Participacao> findByPessoaId(Long pessoaId);
 
     List<Participacao> findByExpedicaoId(Long expedicaoId);

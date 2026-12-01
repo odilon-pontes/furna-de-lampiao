@@ -50,7 +50,6 @@ public record ExpedicaoCreateRequest(
     @Size(max = 100, message = "A expedição não pode possuir mais de 100 setores")
     List<@NotNull @Positive Long> setoresIds,
 
-    /** Criado na mesma transacao da expedicao (sem cascade no mapeamento). */
     @NotNull(message = "O plano de segurança é obrigatório")
     @Valid
     PlanoSegurancaRequest planoSeguranca

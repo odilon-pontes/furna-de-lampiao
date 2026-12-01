@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AutorizacaoAmbientalRepository extends JpaRepository<AutorizacaoAmbiental, Long> {
 
+    boolean existsByExpedicaoId(Long expedicaoId);
+
     long countByExpedicaoIdAndSituacao(Long expedicaoId, SituacaoAutorizacao situacao);
 
     /** Mesma contagem, ignorando a propria autorizacao (usado na atualizacao). */

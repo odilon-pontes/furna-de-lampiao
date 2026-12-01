@@ -7,6 +7,8 @@ import java.util.List;
 
 public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long> {
 
+    boolean existsByExpedicaoId(Long expedicaoId);
+
     List<Movimentacao> findByPessoaId(Long pessoaId);
 
     List<Movimentacao> findByExpedicaoId(Long expedicaoId);

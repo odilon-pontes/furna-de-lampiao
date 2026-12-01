@@ -10,6 +10,8 @@ import java.util.List;
 
 public interface ColetaCientificaRepository extends JpaRepository<ColetaCientifica, Long> {
 
+    boolean existsByExpedicaoId(Long expedicaoId);
+
     List<ColetaCientifica> findByPesquisadorId(Long pesquisadorId);
 
     List<ColetaCientifica> findByExpedicaoId(Long expedicaoId);

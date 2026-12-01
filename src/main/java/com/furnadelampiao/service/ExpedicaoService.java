@@ -2,6 +2,7 @@ package com.furnadelampiao.service;
 
 import com.furnadelampiao.dto.expedicao.ExpedicaoCreateRequest;
 import com.furnadelampiao.dto.expedicao.ExpedicaoResponse;
+import com.furnadelampiao.dto.expedicao.ExpedicaoUpdateRequest;
 import com.furnadelampiao.exception.ConflitoNegocioException;
 import com.furnadelampiao.exception.RecursoNaoEncontradoException;
 import com.furnadelampiao.exception.RegraNegocioException;
@@ -20,117 +21,130 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.HashSet;
 
 @Service
 public class ExpedicaoService {
 
     private final ExpedicaoRepository expedicaoRepository;
+    private final ExpedicaoMapper expedicaoMapper;
     private final PlanoSegurancaRepository planoSegurancaRepository;
     private final CavernaRepository cavernaRepository;
     private final SetorRepository setorRepository;
     private final ParticipacaoRepository participacaoRepository;
     private final MovimentacaoRepository movimentacaoRepository;
-    private final ColetaCientificaRepository coletaCientificaRepository;
-    private final AutorizacaoAmbientalRepository autorizacaoAmbientalRepository;
+    private final ColetaCientificaRepository coletaRepository;
     private final RelatorioRepository relatorioRepository;
-    private final ExpedicaoMapper expedicaoMapper;
+    private final AutorizacaoAmbientalRepository autorizacaoRepository;
 
-    public ExpedicaoService(ExpedicaoRepository expedicaoRepository,
-                            PlanoSegurancaRepository planoSegurancaRepository,
-                            CavernaRepository cavernaRepository,
-                            SetorRepository setorRepository,
-                            ParticipacaoRepository participacaoRepository,
-                            MovimentacaoRepository movimentacaoRepository,
-                            ColetaCientificaRepository coletaCientificaRepository,
-                            AutorizacaoAmbientalRepository autorizacaoAmbientalRepository,
-                            RelatorioRepository relatorioRepository,
-                            ExpedicaoMapper expedicaoMapper) {
+    public ExpedicaoService(ExpedicaoRepository expedicaoRepository, ExpedicaoMapper expedicaoMapper,
+            PlanoSegurancaRepository planoSegurancaRepository, CavernaRepository cavernaRepository,
+            SetorRepository setorRepository, ParticipacaoRepository participacaoRepository,
+            MovimentacaoRepository movimentacaoRepository, ColetaCientificaRepository coletaRepository,
+            RelatorioRepository relatorioRepository, AutorizacaoAmbientalRepository autorizacaoRepository) {
         this.expedicaoRepository = expedicaoRepository;
+        this.expedicaoMapper = expedicaoMapper;
         this.planoSegurancaRepository = planoSegurancaRepository;
         this.cavernaRepository = cavernaRepository;
         this.setorRepository = setorRepository;
         this.participacaoRepository = participacaoRepository;
         this.movimentacaoRepository = movimentacaoRepository;
-        this.coletaCientificaRepository = coletaCientificaRepository;
-        this.autorizacaoAmbientalRepository = autorizacaoAmbientalRepository;
+        this.coletaRepository = coletaRepository;
         this.relatorioRepository = relatorioRepository;
-        this.expedicaoMapper = expedicaoMapper;
+        this.autorizacaoRepository = autorizacaoRepository;
     }
 
     @Transactional
     public ExpedicaoResponse criar(ExpedicaoCreateRequest request) {
-        if (!request.terminoPrevisto().isAfter(request.inicioPrevisto())) {
-            throw new RegraNegocioException("A data de término deve ser posterior à data de início.");
-        }
         if (expedicaoRepository.existsByCodigo(request.codigo())) {
-            throw new ConflitoNegocioException(
-                    "Já existe uma expedição com o código '" + request.codigo() + "'.");
+            throw new ConflitoNegocioException("Já existe uma expedição com o código '" + request.codigo() + "'.");
         }
-        Caverna caverna = cavernaRepository.findById(request.cavernaId())
-                .orElseThrow(() -> new RegraNegocioException(
-                        "A caverna informada não existe: " + request.cavernaId()));
-        List<Setor> setores = resolverSetores(request.setoresIds(), caverna);
+        Caverna caverna = buscarCaverna(request.cavernaId());
+        List<Setor> setores = carregarSetores(request.setoresIds(), caverna);
+        validarPeriodo(request.inicioPrevisto(), request.terminoPrevisto());
+        Expedicao expedicao = expedicaoMapper.toEntity(request, caverna, setores);
+        PlanoSeguranca plano = planoSegurancaRepository.save(expedicao.getPlanoSeguranca());
+        expedicao.setPlanoSeguranca(plano);
+        return expedicaoMapper.toResponse(expedicaoRepository.save(expedicao));
+    }
 
-        Expedicao expedicao = expedicaoMapper.toEntity(request);
-        expedicao.setCaverna(caverna);
-        expedicao.setSetoresVisitados(new ArrayList<>(setores));
-        expedicao.setSituacao(SituacaoExpedicao.PLANEJADA);
+    @Transactional(readOnly = true)
+    public List<ExpedicaoResponse> listar() {
+        return expedicaoRepository.findAll().stream().map(expedicaoMapper::toResponse).toList();
+    }
 
-        // Sem cascade: o plano precisa estar persistido antes da expedicao (FK NOT NULL).
-        expedicao.setPlanoSeguranca(planoSegurancaRepository.save(expedicao.getPlanoSeguranca()));
+    @Transactional(readOnly = true)
+    public ExpedicaoResponse buscarPorId(Long id) {
+        return expedicaoMapper.toResponse(buscarEntidade(id));
+    }
+
+    @Transactional
+    public ExpedicaoResponse atualizar(Long id, ExpedicaoUpdateRequest request) {
+        Expedicao expedicao = buscarEntidade(id);
+        if (expedicaoRepository.existsByCodigoAndIdNot(request.codigo(), id)) {
+            throw new ConflitoNegocioException("Já existe uma expedição com o código '" + request.codigo() + "'.");
+        }
+        Caverna caverna = buscarCaverna(request.cavernaId());
+        List<Setor> setores = carregarSetores(request.setoresIds(), caverna);
+        validarPeriodo(request.inicioPrevisto(), request.terminoPrevisto());
+        expedicaoMapper.toUpdateEntity(request, expedicao, caverna, setores);
+        expedicaoMapper.atualizarPlanoSeguranca(request.planoSeguranca(), expedicao.getPlanoSeguranca());
         return expedicaoMapper.toResponse(expedicaoRepository.save(expedicao));
     }
 
     @Transactional
     public void remover(Long id) {
-        Expedicao expedicao = expedicaoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Expedição não encontrada: " + id));
-
-        List<String> vinculos = vinculos(id);
-        if (!vinculos.isEmpty()) {
-            throw new ConflitoNegocioException("Não é possível excluir a expedição '" + expedicao.getCodigo()
-                    + "': existem registros vinculados (" + String.join(", ", vinculos) + ").");
-        }
-
-        PlanoSeguranca plano = expedicao.getPlanoSeguranca();
-        Long planoId = plano == null ? null : plano.getId();
-
+        Expedicao expedicao = buscarEntidade(id);
+        verificarDependencias(id);
+        PlanoSeguranca plano = planoSegurancaRepository.findByExpedicao_Id(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Plano de segurança não encontrado para a expedição: " + id));
         expedicaoRepository.delete(expedicao);
         expedicaoRepository.flush();
-        if (planoId != null) {
-            planoSegurancaRepository.deleteById(planoId);
+        planoSegurancaRepository.delete(plano);
+    }
+
+    private void verificarDependencias(Long id) {
+        if (participacaoRepository.existsByExpedicaoId(id)) conflitoDependencia("participações");
+        if (movimentacaoRepository.existsByExpedicaoId(id)) conflitoDependencia("movimentações");
+        if (coletaRepository.existsByExpedicaoId(id)) conflitoDependencia("coletas científicas");
+        if (relatorioRepository.existsByExpedicaoId(id)) conflitoDependencia("relatório");
+        if (autorizacaoRepository.existsByExpedicaoId(id)) conflitoDependencia("autorizações ambientais");
+    }
+
+    private static void conflitoDependencia(String dependencia) {
+        throw new ConflitoNegocioException("Não é possível excluir a expedição: há " + dependencia + " vinculada.");
+    }
+
+    private Caverna buscarCaverna(Long id) {
+        return cavernaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Caverna não encontrada: " + id));
+    }
+
+    private List<Setor> carregarSetores(List<Long> ids, Caverna caverna) {
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new RegraNegocioException("A lista de setores não pode conter IDs duplicados.");
+        }
+        List<Setor> setores = new ArrayList<>();
+        for (Long id : ids) {
+            Setor setor = setorRepository.findById(id)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Setor não encontrado: " + id));
+            if (!setor.getCaverna().getId().equals(caverna.getId())) {
+                throw new RegraNegocioException("O setor " + id + " não pertence à caverna " + caverna.getId() + ".");
+            }
+            setores.add(setor);
+        }
+        return setores;
+    }
+
+    private static void validarPeriodo(java.time.LocalDateTime inicio, java.time.LocalDateTime termino) {
+        if (!termino.isAfter(inicio)) {
+            throw new RegraNegocioException("O término previsto deve ser posterior ao início previsto.");
         }
     }
 
-    private List<Setor> resolverSetores(List<Long> idsInformados, Caverna caverna) {
-        Map<Long, Setor> daCaverna = setorRepository.findByCavernaId(caverna.getId()).stream()
-                .collect(Collectors.toMap(Setor::getId, Function.identity()));
-        List<Long> ids = idsInformados.stream().distinct().toList();
-        List<Long> invalidos = ids.stream().filter(id -> !daCaverna.containsKey(id)).toList();
-        if (!invalidos.isEmpty()) {
-            throw new RegraNegocioException("Os setores " + invalidos + " não existem ou não pertencem à caverna '"
-                    + caverna.getNomeOficial() + "'.");
-        }
-        return ids.stream().map(daCaverna::get).toList();
-    }
-
-    private List<String> vinculos(Long expedicaoId) {
-        List<String> vinculos = new ArrayList<>();
-        if (participacaoRepository.existsByExpedicaoId(expedicaoId)) {
-            vinculos.add("participações");
-        }
-        if (movimentacaoRepository.existsByExpedicaoId(expedicaoId)) {
-            vinculos.add("movimentações de equipamentos");
-        }
-        if (coletaCientificaRepository.existsByExpedicaoId(expedicaoId)) {
-            vinculos.add("coletas científicas");
-        }
-        if (autorizacaoAmbientalRepository.existsByExpedicaoId(expedicaoId)) {
-            vinculos.add("autorizações ambientais");
-        }
-        if (relatorioRepository.existsByExpedicaoId(expedicaoId)) {
-            vinculos.add("relatório final");
-        }
-        return vinculos;
+    private Expedicao buscarEntidade(Long id) {
+        return expedicaoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Expedição não encontrada: " + id));
     }
 }

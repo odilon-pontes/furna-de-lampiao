@@ -22,9 +22,11 @@ public record ExpedicaoResponse(
         SituacaoExpedicao situacao,
         Boolean cancelamentoEmergencial,
         List<ParticipanteResumoResponse> participantes,
+        CavernaDetalhe caverna,
+        List<SetorDetalhe> setoresVisitados,
         PlanoSegurancaResponse planoSeguranca
 ) {
     public ExpedicaoResponse {
-        participantes = participantes == null ? List.of() : List.copyOf(participantes);
+        setoresVisitados = setoresVisitados == null ? List.of() : List.copyOf(setoresVisitados);
     }
 }
