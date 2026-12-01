@@ -3,6 +3,7 @@ package com.furnadelampiao.controller;
 import com.furnadelampiao.dto.planoseguranca.MapaRotaArquivo;
 import com.furnadelampiao.dto.planoseguranca.MapaRotaResponse;
 import com.furnadelampiao.service.PlanoSegurancaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,7 +19,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.StandardCharsets;
 
 @RestController
-@RequestMapping(value = "/api/planos-seguranca", name = "PlanoSeguranca")
+@RequestMapping(value = "/api/planos-seguranca")
+@Tag(name = "PlanoSeguranca")
 public class PlanoSegurancaController {
 
     private final PlanoSegurancaService planoSegurancaService;

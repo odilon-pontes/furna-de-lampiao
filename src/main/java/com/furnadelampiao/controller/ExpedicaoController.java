@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -38,7 +39,8 @@ import java.net.URI;
 import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping(value = "/api/expedicoes", name = "Expedicoes")
+@RequestMapping(value = "/api/expedicoes")
+@Tag(name = "Expedicoes")
 public class ExpedicaoController {
 
     private final ExpedicaoService service;

@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaRequest;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,14 +17,15 @@ import jakarta.validation.constraints.Size;
 public record ExpedicaoCreateRequest(
 
     @NotBlank(message = "O código é obrigatório")
-    @Size(max = 30)
+    @Size(max = 30, message = "O código deve ter no máximo 30 caracteres")
     String codigo,
 
     @NotBlank(message = "O título é obrigatório")
-    @Size(max = 50)
+    @Size(max = 50, message = "O título deve ter no máximo 50 caracteres")
     String titulo,
 
-    @Size(max = 500)
+    @NotBlank(message = "O objetivo é obrigatório")
+    @Size(max = 500, message = "O objetivo deve ter no máximo 500 caracteres")
     String objetivo,
 
     @NotNull(message = "A data de início é obrigatória")

@@ -10,6 +10,9 @@ db-down:
 db-logs:
 	docker compose logs -f postgres
 
+migrate:
+	docker compose exec -T postgres psql -U postgres -d furna_db < scripts/migrate-lob-to-bytea.sql
+
 seed:
 	docker compose exec -T postgres psql -U postgres -d furna_db < scripts/seed.sql
 
