@@ -20,7 +20,8 @@ public record ExpedicaoResponse(
         Integer qtdMaxParticipantes,
         SituacaoExpedicao situacao,
         Boolean cancelamentoEmergencial,
-        List<ParticipanteResumoResponse> participantes
+        List<ParticipanteResumoResponse> participantes,
+        PlanoSegurancaResponse planoSeguranca
 ) {
     public ExpedicaoResponse {
         participantes = participantes == null ? List.of() : List.copyOf(participantes);

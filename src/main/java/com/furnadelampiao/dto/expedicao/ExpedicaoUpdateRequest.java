@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -42,6 +43,10 @@ public record ExpedicaoUpdateRequest(
 
     @NotNull(message = "A lista de setores não pode ser nula")
     @Size(max = 100, message = "A expedição não pode possuir mais de 100 setores")
-    List<@NotNull @Positive Long> setoresIds
+    List<@NotNull @Positive Long> setoresIds,
+
+    @NotNull(message = "O plano de segurança é obrigatório")
+    @Valid
+    PlanoSegurancaRequest planoSeguranca
 
 ) {}
