@@ -11,13 +11,17 @@ import com.furnadelampiao.model.Caverna;
 import com.furnadelampiao.model.Expedicao;
 import com.furnadelampiao.model.PlanoSeguranca;
 import com.furnadelampiao.model.Setor;
+import com.furnadelampiao.model.enums.SituacaoExpedicao;
 import com.furnadelampiao.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.HashSet;
 
 @Service
 public class ExpedicaoService {

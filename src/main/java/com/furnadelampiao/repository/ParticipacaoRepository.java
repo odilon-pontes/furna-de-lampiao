@@ -12,4 +12,6 @@ public interface ParticipacaoRepository extends JpaRepository<Participacao, Long
     List<Participacao> findByPessoaId(Long pessoaId);
 
     List<Participacao> findByExpedicaoId(Long expedicaoId);
+
+    boolean existsByExpedicaoId(Long expedicaoId);
 }
