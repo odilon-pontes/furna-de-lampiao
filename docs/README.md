@@ -76,7 +76,7 @@ Cada expedição ocorre em uma caverna e possui exatamente um plano de seguranç
 
 ### 3.5 Plano de segurança
 
-O plano é criado exclusivamente para uma expedição. Os procedimentos de evacuação são uma lista ordenada de textos (`@ElementCollection` com `@OrderColumn`), o ponto externo de encontro é um `Localizacao` incorporado, e o mapa de rota é um binário (`@Lob`).
+O plano é criado exclusivamente para uma expedição e **junto com ela**: na API ele vem aninhado no corpo da criação da expedição (seção 6.3). Os procedimentos de evacuação são uma lista ordenada de textos (`@ElementCollection` com `@OrderColumn`), o ponto externo de encontro é um `Localizacao` incorporado, e o mapa de rota é um binário (`@Lob`).
 
 ### 3.6 Autorização ambiental
 
@@ -147,7 +147,7 @@ Por serem tabelas diferentes, não há conflito de nomes de colunas. Um mesmo ti
 | `Pessoa` → `Endereco` | embutida | — | — | — | — |
 | `Caverna` → `Setor` | 1:N bidirecional | `Setor.caverna` | `ALL` | sim | `LAZY` |
 | `Expedicao` → `Caverna` | N:1 | `Expedicao.caverna` | não | não | `LAZY` |
-| `Expedicao` ↔ `PlanoSeguranca` | 1:1 bidirecional | `Expedicao.planoSeguranca` (`UNIQUE`) | não | não | `LAZY` |
+| `Expedicao` ↔ `PlanoSeguranca` | 1:1 bidirecional | `Expedicao.planoSeguranca` (`UNIQUE`) | não (coordenado no serviço, ver 6.3) | não (remoção explícita, ver 6.3) | `LAZY` |
 | `Expedicao` ↔ `Relatorio` | 1:1 bidirecional | `Relatorio.expedicao` (`UNIQUE`) | não | não | `LAZY` |
 | `Expedicao` → `AutorizacaoAmbiental` | 1:N bidirecional | `AutorizacaoAmbiental.expedicao` | não | não | `LAZY` |
 | `Expedicao` ↔ `Setor` | N:N | `Expedicao` (`tb_expedicao_setor`) | não | não | `LAZY` |
@@ -164,15 +164,32 @@ Somente `Caverna → Setor` usa `CascadeType.ALL` com `orphanRemoval = true`. Um
 
 Nas demais associações os objetos têm **ciclo de vida próprio**: pessoas, equipamentos e cavernas continuam existindo quando uma expedição é removida, e `Participacao`, `Movimentacao` e `Coleta` são registros históricos. Cascata ou `orphanRemoval` nessas relações poderiam apagar dados que não deveriam ser afetados.
 
+O plano de segurança é a única associação cujo ciclo de vida acompanha o da expedição **sem** cascata: a criação e a remoção são coordenadas explicitamente pelo `ExpedicaoService`, dentro de uma transação (seção 6.3).
+
 ### 6.3 Expedição e plano de segurança
 
 `Expedicao` é o lado proprietário: a coluna `plano_seguranca_id` é `NOT NULL` e `UNIQUE`, o que garante no banco que cada plano pertence a uma única expedição e que toda expedição tem plano. A associação é navegável nos dois sentidos (`PlanoSeguranca.expedicao` é o lado inverso).
 
-Como a chave estrangeira fica em `Expedicao` e é obrigatória, o plano de segurança precisa existir **antes** da expedição: uma expedição só pode ser cadastrada já vinculada a um plano. Isso reflete a regra de domínio de que uma expedição não deve ser planejada sem que seus procedimentos de segurança estejam definidos. O plano é persistido pelo `PlanoSegurancaService`, e o `ExpedicaoService` valida que ele já existe antes de cadastrar a expedição.
+#### Decisão (TUR-11): plano aninhado, sem cascata, coordenado no serviço
 
-Não foi aplicada cascata nessa associação: o vínculo exclusivo (um plano para cada expedição) é garantido pela FK `NOT NULL` + `UNIQUE`, e não pela propagação de operações.
+**Contexto.** Como a FK está em `Expedicao` e é obrigatória, o plano precisa estar gravado **antes** da expedição. Na versão anterior do projeto isso era resolvido pelo chamador (cadastrar o plano e só então a expedição, com o `ExpedicaoService` apenas validando que ele existia).
 
-A alternativa seria `cascade = ALL` com `orphanRemoval = true` em `Expedicao.planoSeguranca`, fazendo o plano nascer e morrer junto com a expedição. Ela aproximaria o ciclo de vida descrito no enunciado, ao custo de acoplar a persistência do plano à da expedição.
+**Decisão.**
+
+1. **Criação.** O plano de segurança vem **dentro do corpo** de `POST /api/expedicoes` (`ExpedicaoCreateRequest.planoSeguranca`, obrigatório e validado). O `ExpedicaoService.criar` valida todas as regras primeiro (datas, código único, caverna, setores da caverna) e só então grava o plano e, em seguida, a expedição, **na mesma transação** (`@Transactional`). Se qualquer passo falhar, nenhum dos dois é gravado. A resposta devolve o plano aninhado, com o `id` que o endpoint do mapa de rota (`/api/planos-seguranca/{id}/mapa-rota`) usa.
+2. **Remoção.** `DELETE /api/expedicoes/{id}` remove a expedição **e o seu plano**. Como não há cascata, o serviço faz isso explicitamente e na ordem imposta pela FK: apaga a expedição, executa `flush` (a linha que referencia o plano precisa sair antes) e então apaga o plano. Antes disso, o serviço verifica se há participações, movimentações, coletas, autorizações ambientais ou relatório vinculados e, se houver, responde **409 com mensagem clara**, sem depender da exceção de integridade do banco.
+3. **Mapeamento.** Permanece **sem** `cascade` e sem `orphanRemoval` em `Expedicao.planoSeguranca`.
+4. **Mapa de rota.** Não faz parte do corpo da criação: é enviado depois, por upload multipart (TUR-07), porque é um binário.
+
+**Por que sem cascata.** O vínculo exclusivo (um plano para cada expedição) já é garantido pela FK `NOT NULL` + `UNIQUE`, e não pela propagação de operações. Manter o ciclo de vida em um único ponto do serviço deixa a ordem das operações e as verificações prévias (inclusive o 409 de remoção) explícitas e testáveis, e evita que operações genéricas sobre `Expedicao` (como um `merge`) propaguem efeitos ao plano.
+
+**Alternativa considerada:** `cascade = ALL` com `orphanRemoval = true` em `Expedicao.planoSeguranca`, fazendo o plano nascer e morrer com a expedição por mapeamento. Aproximaria o ciclo de vida do descrito no enunciado e dispensaria o código de remoção, ao custo de acoplar a persistência do plano à da expedição e de esconder, dentro do mapeamento, a verificação de vínculos.
+
+**Consequências e riscos aceitos.**
+
+- A garantia "criar e remover juntos" vale para o caminho pelo `ExpedicaoService`. Quem usar `PlanoSegurancaRepository` diretamente pode criar um plano sem expedição (órfão); o banco impede que um plano seja compartilhado, mas não impede o órfão. Por isso nenhum outro fluxo deve criar ou remover planos.
+- Ao remover o plano, o Hibernate o carrega antes de apagá-lo, o que traz também o binário do mapa (o `@Basic(fetch = LAZY)` não tem efeito sem *bytecode enhancement*, seção 8.2). É uma operação rara e foi aceito.
+- A atualização de uma expedição não altera o plano nesta etapa; a edição do plano (procedimentos, ponto de encontro etc.) fica a definir.
 
 ### 6.4 Autorização ambiental
 
@@ -531,6 +548,7 @@ Os serviços validam as regras de negócio e abrem a transação (`TransacaoExec
 | Entidades associativas | `Participacao` e `Movimentacao` |
 | `one-to-one` | `Expedicao`–`PlanoSeguranca` e `Expedicao`–`Relatorio` |
 | Cascata e órfãos | somente `Caverna` → `Setor` (`ALL` + `orphanRemoval`) |
+| Plano de segurança | aninhado no request da expedição; criado e removido junto, **sem cascata**, coordenado no `ExpedicaoService` em uma transação (seção 6.3) |
 | Fetch | todas as associações `LAZY`; nenhuma `EAGER` |
 | Binários | `@Lob byte[]`; downloads por projeção do campo |
 | Listagem e detalhes | projeções para DTO (sem entidades nem binários) |
