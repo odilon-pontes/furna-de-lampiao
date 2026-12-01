@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Repository;
 
+import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
 import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
 import com.furnadelampiao.model.Caverna;
 import com.furnadelampiao.model.Expedicao;
@@ -14,13 +15,8 @@ import com.furnadelampiao.model.Setor;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.*;
-import jakarta.persistence.criteria.Subquery;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -44,13 +40,24 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
     );
 
     @Override
-    public Page<Expedicao> buscaExpedicaoFiltro(ExpedicaoFiltro filtro, Pageable pageable) {
+    public Page<ExpedicaoResumoResponse> buscaExpedicaoFiltro(ExpedicaoFiltro filtro, Pageable pageable) {
         CriteriaBuilder cb = this.em.getCriteriaBuilder();
 
-        CriteriaQuery<Expedicao> query = cb.createQuery(Expedicao.class);
+        CriteriaQuery<ExpedicaoResumoResponse> query = cb.createQuery(ExpedicaoResumoResponse.class);
         Root<Expedicao> root = query.from(Expedicao.class);
+        Join<Expedicao, Caverna> cavernaJoin = root.join("caverna");
 
-        Predicate predicate = construirPredicates(filtro, cb, query, root);
+        query.select(cb.construct(
+            ExpedicaoResumoResponse.class,
+            root.get("codigo"),
+            root.get("titulo"),
+            cavernaJoin.get("nomeOficial"),
+            root.get("inicioPrevisto"),
+            root.get("terminoPrevisto"),
+            root.get("situacao")
+        ));
+
+        Predicate predicate = construirPredicates(filtro, cb, query, root, cavernaJoin);
         query.where(predicate);
 
         List<Order> orders = construirOrdenacao(pageable.getSort(), cb, root);
@@ -58,22 +65,22 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
             query.orderBy(orders);
         }
 
-        TypedQuery<Expedicao> typedQuery = em.createQuery(query);
+        TypedQuery<ExpedicaoResumoResponse> typedQuery = em.createQuery(query);
         typedQuery.setFirstResult((int) pageable.getOffset());
         typedQuery.setMaxResults(pageable.getPageSize());
 
-        List<Expedicao> resultados = typedQuery.getResultList();
+        List<ExpedicaoResumoResponse> resultados = typedQuery.getResultList();
 
-        long total = executarContagem(filtro, cb);
+        long total = executarContagem(filtro, cb, cavernaJoin);
 
         return new PageImpl<>(resultados, pageable, total);
     }
 
-    private long executarContagem(ExpedicaoFiltro filtro, CriteriaBuilder cb) {
+    private long executarContagem(ExpedicaoFiltro filtro, CriteriaBuilder cb, Join<Expedicao, Caverna> cavernaJoin) {
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<Expedicao> countRoot = countQuery.from(Expedicao.class);
 
-        Predicate countPredicate = construirPredicates(filtro, cb, countQuery, countRoot);
+        Predicate countPredicate = construirPredicates(filtro, cb, countQuery, countRoot, cavernaJoin);
 
         countQuery.select(cb.count(countRoot));
         countQuery.where(countPredicate);
@@ -85,7 +92,8 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
             ExpedicaoFiltro filtro,
             CriteriaBuilder cb,
             AbstractQuery<?> query,
-            Root<Expedicao> root) {
+            Root<Expedicao> root,
+            Join<Expedicao, Caverna> cavernaJoin) {
 
         Predicate predicate = cb.conjunction();
 
@@ -129,8 +137,6 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
         }
 
         if (filtro.caverna() != null) {
-            Join<Expedicao, Caverna> cavernaJoin = root.join("caverna");
-
             if (filtro.caverna().id() != null) {
                 predicate = cb.and(
                     predicate,
