@@ -8,9 +8,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * Requer o Postgres do docker-compose no ar (banco furna_test_db, criado por scripts/init.sql).
- */
+
 @SpringBootTest
 @ActiveProfiles("test")
 class FurnaDeLampiaoApplicationTests {

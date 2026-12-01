@@ -41,10 +41,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Testes do repositório customizado de expedições (TUR-13). Requerem o Postgres do
- * docker-compose no ar (banco furna_test_db). Cada teste é desfeito por rollback.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -96,7 +92,7 @@ class ExpedicaoRepositoryCustomTest {
         em.clear();
     }
 
-    // ------------------------------------------------------ filtros simples
+    // filtros simples
 
     @Test
     @DisplayName("Sem filtro devolve tudo, ordenado por id, com os campos do resumo")
@@ -145,7 +141,7 @@ class ExpedicaoRepositoryCustomTest {
         assertResultado(porParticipante(null, "   "), C, B, A);
     }
 
-    // ------------------------------------------------------ participante
+    // participante
 
     @Test
     @DisplayName("Participante filtrado pelo id da Pessoa")
@@ -168,7 +164,7 @@ class ExpedicaoRepositoryCustomTest {
         assertResultado(porParticipante(maria.getId(), "mariana"));
     }
 
-    // ------------------------------------------------------ setor
+    // setor
 
     @Test
     @DisplayName("Setor por id")
@@ -190,7 +186,7 @@ class ExpedicaoRepositoryCustomTest {
         assertResultado(porSetor(setorBaixo.getId(), NivelDificuldadeSetor.ALTO));
     }
 
-    // ------------------------------------------------------ período
+    // período
 
     @Test
     @DisplayName("Período inclui sobreposição parcial e exclui o que está fora")
@@ -220,7 +216,7 @@ class ExpedicaoRepositoryCustomTest {
                 () -> buscar(porPeriodo(data(3, 20), data(3, 10)), PageRequest.of(0, 10)));
     }
 
-    // ------------------------------------------- combinação e paginação
+    // combinação e paginação
 
     @Test
     @DisplayName("Filtros combinados são aplicados com AND")
@@ -240,8 +236,7 @@ class ExpedicaoRepositoryCustomTest {
     void paginacaoEstavel() {
         List<String> percorridos = new ArrayList<>();
         for (int numero = 0; numero < 3; numero++) {
-            Page<ExpedicaoResumoResponse> pagina =
-                    buscar(null, PageRequest.of(numero, 1, Sort.by("situacao")));
+            Page<ExpedicaoResumoResponse> pagina = buscar(null, PageRequest.of(numero, 1, Sort.by("situacao")));
             assertEquals(3, pagina.getTotalElements());
             percorridos.addAll(codigos(pagina));
         }
@@ -265,7 +260,7 @@ class ExpedicaoRepositoryCustomTest {
                 () -> buscar(null, PageRequest.of(0, 10, Sort.by("titulo"))));
     }
 
-    // ------------------------------------------------------ apoio
+    // apoio
 
     private Page<ExpedicaoResumoResponse> buscar(ExpedicaoFiltro filtro, Pageable pageable) {
         return expedicaoRepository.buscaExpedicaoFiltro(filtro, pageable);
@@ -282,8 +277,8 @@ class ExpedicaoRepositoryCustomTest {
     }
 
     private static ExpedicaoFiltro filtro(SituacaoExpedicao situacao, LocalDateTime inicio, LocalDateTime termino,
-                                          CavernaCampos caverna, ParticipanteCampos participante,
-                                          SetorCampos setor) {
+            CavernaCampos caverna, ParticipanteCampos participante,
+            SetorCampos setor) {
         return new ExpedicaoFiltro(situacao, inicio, termino, caverna, null, null, participante, setor);
     }
 
@@ -350,7 +345,7 @@ class ExpedicaoRepositoryCustomTest {
     }
 
     private Expedicao expedicao(String codigo, Caverna caverna, LocalDateTime inicio, LocalDateTime termino,
-                                String orcamento, SituacaoExpedicao situacao, Setor... setores) {
+            String orcamento, SituacaoExpedicao situacao, Setor... setores) {
         PlanoSeguranca plano = PlanoSeguranca.builder()
                 .pontoExternoEncontro(localizacao())
                 .tempoMaxSemComunicacao(30)

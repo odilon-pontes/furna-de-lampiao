@@ -36,8 +36,8 @@ import java.util.Set;
 @Repository
 public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
 
-    private static final Set<String> CAMPOS_ORDENAVEIS =
-            Set.of("id", "situacao", "inicioPrevisto", "terminoPrevisto", "orcamentoAprovado");
+    private static final Set<String> CAMPOS_ORDENAVEIS = Set.of("id", "situacao", "inicioPrevisto", "terminoPrevisto",
+            "orcamentoAprovado");
 
     @PersistenceContext
     private EntityManager em;
@@ -71,7 +71,6 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
         return new PageImpl<>(consulta.getResultList(), pageable, contar(filtro, cb));
     }
 
-    /** A contagem tem Root e joins próprios: um join não pode ser compartilhado entre queries. */
     private long contar(ExpedicaoFiltro filtro, CriteriaBuilder cb) {
         CriteriaQuery<Long> query = cb.createQuery(Long.class);
         Root<Expedicao> root = query.from(Expedicao.class);
@@ -84,7 +83,7 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
     }
 
     private Predicate[] construirPredicates(ExpedicaoFiltro filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
-                                            Root<Expedicao> root, Join<Expedicao, Caverna> caverna) {
+            Root<Expedicao> root, Join<Expedicao, Caverna> caverna) {
         List<Predicate> predicates = new ArrayList<>();
         if (filtro == null) {
             return new Predicate[0];
@@ -93,7 +92,7 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
         if (filtro.situacao() != null) {
             predicates.add(cb.equal(root.get("situacao"), filtro.situacao()));
         }
-        // Sobreposição: ainda não terminou no início do período e já começou no término dele.
+
         if (filtro.inicio() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.<LocalDateTime>get("terminoPrevisto"), filtro.inicio()));
         }
@@ -115,7 +114,7 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
     }
 
     private void filtrarCaverna(CavernaCampos filtro, CriteriaBuilder cb, Join<Expedicao, Caverna> caverna,
-                                List<Predicate> predicates) {
+            List<Predicate> predicates) {
         if (filtro == null) {
             return;
         }
@@ -131,7 +130,7 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
     }
 
     private void filtrarParticipante(ParticipanteCampos filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
-                                     Root<Expedicao> root, List<Predicate> predicates) {
+            Root<Expedicao> root, List<Predicate> predicates) {
         if (filtro == null || (filtro.id() == null && !temTexto(filtro.nome()))) {
             return;
         }
@@ -153,7 +152,7 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
     }
 
     private void filtrarSetor(SetorCampos filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
-                              Root<Expedicao> root, List<Predicate> predicates) {
+            Root<Expedicao> root, List<Predicate> predicates) {
         if (filtro == null || (filtro.id() == null && filtro.dificuldade() == null)) {
             return;
         }
@@ -173,7 +172,6 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
         predicates.add(cb.exists(subquery));
     }
 
-    /** O id entra sempre como último critério, para a paginação ser estável. */
     private List<Order> construirOrdenacao(Sort sort, CriteriaBuilder cb, Root<Expedicao> root) {
         List<Order> ordens = new ArrayList<>();
         boolean ordenaPorId = false;

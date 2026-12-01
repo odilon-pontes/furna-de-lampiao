@@ -21,7 +21,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException {
+            AccessDeniedException accessDeniedException) throws IOException {
         apiErrorWriter.write(request, response, HttpStatus.FORBIDDEN,
                 "Acesso negado: seu perfil não tem permissão para esta operação.");
     }

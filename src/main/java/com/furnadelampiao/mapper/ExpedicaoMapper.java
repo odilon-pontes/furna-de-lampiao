@@ -7,8 +7,6 @@ import java.util.List;
 import com.furnadelampiao.dto.expedicao.*;
 import org.springframework.stereotype.Component;
 
-
-
 import com.furnadelampiao.dto.planoseguranca.MapaRotaResponse;
 import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaRequest;
 import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaResponse;
@@ -67,20 +65,17 @@ public class ExpedicaoMapper {
             cavernaDetalhe = new CavernaDetalhe(
                     expedicao.getCaverna().getNomeOficial(),
                     expedicao.getCaverna().getMunicipio(),
-                    expedicao.getCaverna().getUf()
-            );
+                    expedicao.getCaverna().getUf());
         }
 
-        List<SetorDetalhe> setoresDetalhe =
-                expedicao.getSetoresVisitados() == null
+        List<SetorDetalhe> setoresDetalhe = expedicao.getSetoresVisitados() == null
                 ? List.of()
                 : expedicao.getSetoresVisitados().stream()
-                    .map(setor -> new SetorDetalhe(
-                            setor.getDenominacao(),
-                            setor.getDescricao(),
-                            setor.getNivelEstimadoDificuldade()
-                    ))
-                    .toList();
+                        .map(setor -> new SetorDetalhe(
+                                setor.getDenominacao(),
+                                setor.getDescricao(),
+                                setor.getNivelEstimadoDificuldade()))
+                        .toList();
 
         return new ExpedicaoDetalheResponse(
                 expedicao.getTitulo(),
@@ -90,8 +85,7 @@ public class ExpedicaoMapper {
                 expedicao.getOrcamentoAprovado(),
                 expedicao.getQtdMaxParticipantes(),
                 cavernaDetalhe,
-                setoresDetalhe
-        );
+                setoresDetalhe);
     }
 
     public ExpedicaoResumoResponse toResumoResponse(
@@ -109,8 +103,7 @@ public class ExpedicaoMapper {
                         : expedicao.getCaverna().getNomeOficial(),
                 expedicao.getInicioPrevisto(),
                 expedicao.getTerminoPrevisto(),
-                expedicao.getSituacao()
-        );
+                expedicao.getSituacao());
     }
 
     public ExpedicaoResponse toResponse(Expedicao expedicao) {
@@ -132,15 +125,16 @@ public class ExpedicaoMapper {
                 expedicao.getSituacao(),
                 expedicao.getCancelamentoEmergencial(),
                 List.of(),
-                expedicao.getCaverna() == null ? null : new CavernaDetalhe(
-                        expedicao.getCaverna().getNomeOficial(), expedicao.getCaverna().getMunicipio(),
-                        expedicao.getCaverna().getUf()),
-                expedicao.getSetoresVisitados() == null ? List.of() : expedicao.getSetoresVisitados().stream()
-                        .map(setor -> new SetorDetalhe(setor.getDenominacao(), setor.getDescricao(),
-                                setor.getNivelEstimadoDificuldade()))
-                        .toList(),
-                toPlanoResponse(expedicao.getPlanoSeguranca())
-        );
+                expedicao.getCaverna() == null ? null
+                        : new CavernaDetalhe(
+                                expedicao.getCaverna().getNomeOficial(), expedicao.getCaverna().getMunicipio(),
+                                expedicao.getCaverna().getUf()),
+                expedicao.getSetoresVisitados() == null ? List.of()
+                        : expedicao.getSetoresVisitados().stream()
+                                .map(setor -> new SetorDetalhe(setor.getDenominacao(), setor.getDescricao(),
+                                        setor.getNivelEstimadoDificuldade()))
+                                .toList(),
+                toPlanoResponse(expedicao.getPlanoSeguranca()));
     }
 
     public PlanoSeguranca toPlanoSegurancaEntity(PlanoSegurancaRequest request) {
@@ -191,8 +185,7 @@ public class ExpedicaoMapper {
         expedicao.setTerminoPrevisto(request.terminoPrevisto());
         expedicao.setOrcamentoAprovado(request.orcamentoAprovado());
         expedicao.setQtdMaxParticipantes(
-                request.qtdMaxParticipantes()
-        );
+                request.qtdMaxParticipantes());
 
         expedicao.setCaverna(caverna);
         expedicao.setSetoresVisitados(setores);
