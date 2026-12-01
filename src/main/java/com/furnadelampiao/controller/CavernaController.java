@@ -7,6 +7,7 @@ import com.furnadelampiao.dto.caverna.CavernaResumoResponse;
 import com.furnadelampiao.dto.caverna.CavernaUpdateRequest;
 import com.furnadelampiao.model.enums.UnidadeFederativa;
 import com.furnadelampiao.service.CavernaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -25,7 +26,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping(value = "/api/cavernas", name = "Cavernas")
+@RequestMapping(value = "/api/cavernas")
+@Tag(name = "Cavernas")
 public class CavernaController {
 
     private final CavernaService cavernaService;

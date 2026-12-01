@@ -4,6 +4,7 @@ import com.furnadelampiao.dto.expedicao.ExpedicaoCreateRequest;
 import com.furnadelampiao.dto.expedicao.ExpedicaoResponse;
 import com.furnadelampiao.dto.expedicao.ExpedicaoUpdateRequest;
 import com.furnadelampiao.service.ExpedicaoService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,7 +21,8 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping(value = "/api/expedicoes", name = "Expedicoes")
+@RequestMapping(value = "/api/expedicoes")
+@Tag(name = "Expedicoes")
 public class ExpedicaoController {
 
     private final ExpedicaoService service;
