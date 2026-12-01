@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -14,12 +15,14 @@ import jakarta.validation.constraints.Size;
 public record ExpedicaoCreateRequest(
 
     @NotBlank(message = "O código é obrigatório")
+    @Size(max = 30)
     String codigo,
 
     @NotBlank(message = "O título é obrigatório")
+    @Size(max = 50)
     String titulo,
 
-    @NotBlank(message = "O objetivo é obrigatório")
+    @Size(max = 500)
     String objetivo,
 
     @NotNull(message = "A data de início é obrigatória")
@@ -42,6 +45,10 @@ public record ExpedicaoCreateRequest(
 
     @NotNull(message = "A lista de setores não pode ser nula")
     @Size(max = 100, message = "A expedição não pode possuir mais de 100 setores")
-    List<@NotNull @Positive Long> setoresIds
+    List<@NotNull @Positive Long> setoresIds,
+
+    @NotNull(message = "O plano de segurança é obrigatório")
+    @Valid
+    PlanoSegurancaRequest planoSeguranca
 
 ) {}

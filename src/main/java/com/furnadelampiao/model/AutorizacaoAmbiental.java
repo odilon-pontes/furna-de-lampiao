@@ -3,6 +3,9 @@ package com.furnadelampiao.model;
 import com.furnadelampiao.model.enums.SituacaoAutorizacao;
 import lombok.*;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
@@ -38,9 +41,9 @@ public class AutorizacaoAmbiental {
     @Column(name = "observacoes", length = 500)
     private String observacoes;
 
-    @Lob
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "arquivo_pdf_assinado")
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "arquivo_pdf_assinado", columnDefinition = "bytea")
     private byte[] arquivoPdfAssinado;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

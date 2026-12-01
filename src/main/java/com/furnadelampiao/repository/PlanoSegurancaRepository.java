@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface PlanoSegurancaRepository extends JpaRepository<PlanoSeguranca, Long> {
 
+    Optional<PlanoSeguranca> findByExpedicao_Id(Long expedicaoId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE PlanoSeguranca p
