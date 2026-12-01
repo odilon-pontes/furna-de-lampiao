@@ -27,7 +27,7 @@ import com.furnadelampiao.model.enums.SituacaoExpedicao;
 @Component
 public class ExpedicaoMapper {
 
-    public Expedicao toEntity(ExpedicaoCreateRequest request) {
+    public Expedicao toEntity(ExpedicaoCreateRequest request, Caverna caverna, List<Setor> setores) {
 
         if (request == null) {
             return null;
@@ -43,16 +43,8 @@ public class ExpedicaoMapper {
                 .qtdMaxParticipantes(request.qtdMaxParticipantes())
                 .situacao(SituacaoExpedicao.PLANEJADA)
                 .cancelamentoEmergencial(false)
-                .caverna(Caverna.builder()
-                        .id(request.cavernaId())
-                        .build())
-                .setoresVisitados(
-                        request.setoresIds().stream()
-                                .map(id -> Setor.builder()
-                                        .id(id)
-                                        .build())
-                                .toList()
-                )
+                .caverna(caverna)
+                .setoresVisitados(setores)
                 .planoSeguranca(toPlanoSegurancaEntity(request.planoSeguranca()))
                 .build();
     }
@@ -135,7 +127,13 @@ public class ExpedicaoMapper {
                 expedicao.getQtdMaxParticipantes(),
                 expedicao.getSituacao(),
                 expedicao.getCancelamentoEmergencial(),
-                List.of(),
+                expedicao.getCaverna() == null ? null : new CavernaDetalhe(
+                        expedicao.getCaverna().getNomeOficial(), expedicao.getCaverna().getMunicipio(),
+                        expedicao.getCaverna().getUf()),
+                expedicao.getSetoresVisitados() == null ? List.of() : expedicao.getSetoresVisitados().stream()
+                        .map(setor -> new SetorDetalhe(setor.getDenominacao(), setor.getDescricao(),
+                                setor.getNivelEstimadoDificuldade()))
+                        .toList(),
                 toPlanoSegurancaResponse(expedicao.getPlanoSeguranca())
         );
     }
@@ -197,7 +195,7 @@ public class ExpedicaoMapper {
 
     public void toUpdateEntity(
             ExpedicaoUpdateRequest request,
-            Expedicao expedicao) {
+            Expedicao expedicao, Caverna caverna, List<Setor> setores) {
 
         if (request == null || expedicao == null) {
             return;
@@ -213,18 +211,7 @@ public class ExpedicaoMapper {
                 request.qtdMaxParticipantes()
         );
 
-        expedicao.setCaverna(
-                Caverna.builder()
-                        .id(request.cavernaId())
-                        .build()
-        );
-
-        List<Setor> setores = request.setoresIds().stream()
-                .map(id -> Setor.builder()
-                        .id(id)
-                        .build())
-                .toList();
-
+        expedicao.setCaverna(caverna);
         expedicao.setSetoresVisitados(setores);
     }
 }

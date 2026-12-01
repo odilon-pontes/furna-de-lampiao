@@ -15,12 +15,14 @@ import jakarta.validation.constraints.Size;
 public record ExpedicaoUpdateRequest(
 
     @NotBlank(message = "O código é obrigatório")
+    @Size(max = 30)
     String codigo,
 
     @NotBlank(message = "O título é obrigatório")
+    @Size(max = 50)
     String titulo,
 
-    @NotBlank(message = "O objetivo é obrigatório")
+    @Size(max = 500)
     String objetivo,
 
     @NotNull(message = "A data de início é obrigatória")

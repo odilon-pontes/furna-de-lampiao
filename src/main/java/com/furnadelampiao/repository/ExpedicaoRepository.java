@@ -13,6 +13,10 @@ import java.util.Optional;
 
 public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long> {
 
+    boolean existsByCodigo(String codigo);
+
+    boolean existsByCodigoAndIdNot(String codigo, Long id);
+
     Optional<Expedicao> findByCodigo(String codigo);
 
     List<Expedicao> findByCavernaId(Long cavernaId);
