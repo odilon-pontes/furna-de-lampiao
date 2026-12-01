@@ -1,19 +1,21 @@
 
 package com.furnadelampiao.mapper;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.furnadelampiao.dto.expedicao.*;
 import org.springframework.stereotype.Component;
 
-import com.furnadelampiao.dto.expedicao.CavernaDetalhe;
-import com.furnadelampiao.dto.expedicao.ExpedicaoCreateRequest;
-import com.furnadelampiao.dto.expedicao.ExpedicaoDetalheResponse;
-import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
-import com.furnadelampiao.dto.expedicao.ExpedicaoUpdateRequest;
-import com.furnadelampiao.dto.expedicao.SetorDetalhe;
+import com.furnadelampiao.dto.caverna.LocalizacaoResponse;
+import com.furnadelampiao.dto.planoseguranca.MapaRotaResponse;
+import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaRequest;
+import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaResponse;
 
 import com.furnadelampiao.model.Caverna;
 import com.furnadelampiao.model.Expedicao;
+import com.furnadelampiao.model.Localizacao;
+import com.furnadelampiao.model.PlanoSeguranca;
 import com.furnadelampiao.model.Setor;
 
 @Component
@@ -43,6 +45,7 @@ public class ExpedicaoMapper {
                                         .build())
                                 .toList()
                 )
+                .planoSeguranca(toPlanoEntity(request.planoSeguranca()))
                 .build();
     }
 
@@ -137,5 +140,74 @@ public class ExpedicaoMapper {
                 .toList();
 
         expedicao.setSetoresVisitados(setores);
+    }
+
+    public PlanoSeguranca toPlanoEntity(PlanoSegurancaRequest request) {
+
+        if (request == null) {
+            return null;
+        }
+
+        return PlanoSeguranca.builder()
+                .procedimentosEvacuacao(new ArrayList<>(request.procedimentosEvacuacao()))
+                .pontoExternoEncontro(new Localizacao(
+                        request.pontoExternoEncontro().latitude(),
+                        request.pontoExternoEncontro().longitude(),
+                        request.pontoExternoEncontro().datumGeodesico()))
+                .tempoMaxSemComunicacao(request.tempoMaxSemComunicacao())
+                .telefoneEmergencia(request.telefoneEmergencia())
+                .necessidadeEquipeMedica(Boolean.TRUE.equals(request.necessidadeEquipeMedica()))
+                .build();
+    }
+
+    public PlanoSegurancaResponse toPlanoResponse(PlanoSeguranca plano) {
+
+        if (plano == null) {
+            return null;
+        }
+
+        Localizacao ponto = plano.getPontoExternoEncontro();
+        MapaRotaResponse mapa = plano.getMapaRotaNomeArquivo() == null
+                ? null
+                : new MapaRotaResponse(
+                        plano.getMapaRotaNomeArquivo(),
+                        plano.getMapaRotaContentType(),
+                        plano.getMapaRotaTamanhoBytes() == null ? 0L : plano.getMapaRotaTamanhoBytes());
+
+        return new PlanoSegurancaResponse(
+                plano.getId(),
+                plano.getProcedimentosEvacuacao() == null
+                        ? List.of()
+                        : List.copyOf(plano.getProcedimentosEvacuacao()),
+                ponto == null
+                        ? null
+                        : new LocalizacaoResponse(ponto.getLatitude(), ponto.getLongitude(), ponto.getDatumGeodesico()),
+                plano.getTempoMaxSemComunicacao(),
+                plano.getTelefoneEmergencia(),
+                plano.getNecessidadeEquipeMedica(),
+                mapa);
+    }
+
+    public ExpedicaoResponse toResponse(Expedicao expedicao) {
+
+        if (expedicao == null) {
+            return null;
+        }
+
+        return new ExpedicaoResponse(
+                expedicao.getId(),
+                expedicao.getCodigo(),
+                expedicao.getTitulo(),
+                expedicao.getObjetivo(),
+                expedicao.getCaverna() == null ? null : expedicao.getCaverna().getNomeOficial(),
+                expedicao.getInicioPrevisto(),
+                expedicao.getTerminoPrevisto(),
+                expedicao.getOrcamentoAprovado(),
+                expedicao.getCustoRealizado(),
+                expedicao.getQtdMaxParticipantes(),
+                expedicao.getSituacao(),
+                expedicao.getCancelamentoEmergencial(),
+                List.of(),
+                toPlanoResponse(expedicao.getPlanoSeguranca()));
     }
 }

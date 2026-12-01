@@ -11,8 +11,6 @@ import com.furnadelampiao.exception.RegraNegocioException;
 import com.furnadelampiao.mapper.CavernaMapper;
 import com.furnadelampiao.model.Caverna;
 import com.furnadelampiao.model.enums.UnidadeFederativa;
-import com.furnadelampiao.repository.CavernaRepository;
-import com.furnadelampiao.repository.ExpedicaoRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;

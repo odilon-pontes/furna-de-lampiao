@@ -10,4 +10,6 @@ public interface RelatorioRepository extends JpaRepository<Relatorio, Long> {
     Optional<Relatorio> findByExpedicaoId(Long expedicaoId);
 
     // buscarArquivoPorRelatorioId (@Lob arquivoCompleto) fica para a TUR-07.
+
+    boolean existsByExpedicaoId(Long expedicaoId);
 }

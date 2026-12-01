@@ -21,4 +21,6 @@ public interface ColetaCientificaRepository extends JpaRepository<ColetaCientifi
     List<ColetaCientifica> findByMetodoEmpregado(MetodoEmpregado metodo);
 
     List<ColetaCientifica> findByDataHoraColetaBetween(LocalDateTime inicio, LocalDateTime fim);
+
+    boolean existsByExpedicaoId(Long expedicaoId);
 }

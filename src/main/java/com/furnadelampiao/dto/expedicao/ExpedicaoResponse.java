@@ -1,6 +1,7 @@
 package com.furnadelampiao.dto.expedicao;
 
 import com.furnadelampiao.dto.participante.ParticipanteResumoResponse;
+import com.furnadelampiao.dto.planoseguranca.PlanoSegurancaResponse;
 import com.furnadelampiao.model.enums.SituacaoExpedicao;
 
 import java.math.BigDecimal;
@@ -20,7 +21,8 @@ public record ExpedicaoResponse(
         Integer qtdMaxParticipantes,
         SituacaoExpedicao situacao,
         Boolean cancelamentoEmergencial,
-        List<ParticipanteResumoResponse> participantes
+        List<ParticipanteResumoResponse> participantes,
+        PlanoSegurancaResponse planoSeguranca
 ) {
     public ExpedicaoResponse {
         participantes = participantes == null ? List.of() : List.copyOf(participantes);
