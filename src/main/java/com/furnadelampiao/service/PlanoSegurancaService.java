@@ -4,6 +4,7 @@ import com.furnadelampiao.dto.planoseguranca.MapaRotaArquivo;
 import com.furnadelampiao.dto.planoseguranca.MapaRotaResponse;
 import com.furnadelampiao.exception.RecursoNaoEncontradoException;
 import com.furnadelampiao.exception.RegraNegocioException;
+import com.furnadelampiao.repository.PlanoSegurancaRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

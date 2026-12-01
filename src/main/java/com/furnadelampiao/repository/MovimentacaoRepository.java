@@ -17,5 +17,4 @@ public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long
 
     boolean existsByEquipamentoIdAndDataDevolucaoIsNull(Long equipamentoId);
 
-    boolean existsByExpedicaoId(Long expedicaoId);
 }

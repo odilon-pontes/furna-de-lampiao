@@ -18,8 +18,6 @@ import com.furnadelampiao.dto.expedicao.ExpedicaoDetalheResponse;
 import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
 import com.furnadelampiao.dto.expedicao.ExpedicaoResponse;
 import com.furnadelampiao.dto.expedicao.ExpedicaoUpdateRequest;
-import com.furnadelampiao.dto.expedicao.PlanoSegurancaRequest;
-import com.furnadelampiao.dto.expedicao.PlanoSegurancaResponse;
 import com.furnadelampiao.dto.expedicao.SetorDetalhe;
 import com.furnadelampiao.dto.caverna.LocalizacaoRequest;
 import com.furnadelampiao.dto.caverna.LocalizacaoResponse;
@@ -133,6 +131,7 @@ public class ExpedicaoMapper {
                 expedicao.getQtdMaxParticipantes(),
                 expedicao.getSituacao(),
                 expedicao.getCancelamentoEmergencial(),
+                List.of(),
                 expedicao.getCaverna() == null ? null : new CavernaDetalhe(
                         expedicao.getCaverna().getNomeOficial(), expedicao.getCaverna().getMunicipio(),
                         expedicao.getCaverna().getUf()),
@@ -140,7 +139,7 @@ public class ExpedicaoMapper {
                         .map(setor -> new SetorDetalhe(setor.getDenominacao(), setor.getDescricao(),
                                 setor.getNivelEstimadoDificuldade()))
                         .toList(),
-                toPlanoSegurancaResponse(expedicao.getPlanoSeguranca())
+                toPlanoResponse(expedicao.getPlanoSeguranca())
         );
     }
 
@@ -164,28 +163,6 @@ public class ExpedicaoMapper {
         plano.setTempoMaxSemComunicacao(request.tempoMaxSemComunicacao());
         plano.setTelefoneEmergencia(request.telefoneEmergencia());
         plano.setNecessidadeEquipeMedica(request.necessidadeEquipeMedica());
-    }
-
-    private PlanoSegurancaResponse toPlanoSegurancaResponse(PlanoSeguranca plano) {
-        if (plano == null) {
-            return null;
-        }
-
-        return new PlanoSegurancaResponse(
-                plano.getId(),
-                plano.getProcedimentosEvacuacao(),
-                plano.getPontoExternoEncontro() == null ? null
-                        : new LocalizacaoResponse(
-                                plano.getPontoExternoEncontro().getLatitude(),
-                                plano.getPontoExternoEncontro().getLongitude(),
-                                plano.getPontoExternoEncontro().getDatumGeodesico()),
-                plano.getTempoMaxSemComunicacao(),
-                plano.getTelefoneEmergencia(),
-                plano.getNecessidadeEquipeMedica(),
-                plano.getMapaRotaNomeArquivo(),
-                plano.getMapaRotaContentType(),
-                plano.getMapaRotaTamanhoBytes()
-        );
     }
 
     private Localizacao toLocalizacao(LocalizacaoRequest request) {
@@ -267,26 +244,4 @@ public class ExpedicaoMapper {
                 mapa);
     }
 
-    public ExpedicaoResponse toResponse(Expedicao expedicao) {
-
-        if (expedicao == null) {
-            return null;
-        }
-
-        return new ExpedicaoResponse(
-                expedicao.getId(),
-                expedicao.getCodigo(),
-                expedicao.getTitulo(),
-                expedicao.getObjetivo(),
-                expedicao.getCaverna() == null ? null : expedicao.getCaverna().getNomeOficial(),
-                expedicao.getInicioPrevisto(),
-                expedicao.getTerminoPrevisto(),
-                expedicao.getOrcamentoAprovado(),
-                expedicao.getCustoRealizado(),
-                expedicao.getQtdMaxParticipantes(),
-                expedicao.getSituacao(),
-                expedicao.getCancelamentoEmergencial(),
-                List.of(),
-                toPlanoResponse(expedicao.getPlanoSeguranca()));
-    }
 }

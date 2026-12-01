@@ -49,6 +49,6 @@ public record ExpedicaoUpdateRequest(
 
     @NotNull(message = "O plano de segurança é obrigatório")
     @Valid
-    PlanoSegurancaRequest planoSeguranca
+    com.furnadelampiao.dto.planoseguranca.PlanoSegurancaRequest planoSeguranca
 
 ) {}

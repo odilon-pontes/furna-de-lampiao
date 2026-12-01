@@ -10,8 +10,6 @@ public interface AutorizacaoAmbientalRepository extends JpaRepository<Autorizaca
 
     long countByExpedicaoIdAndSituacao(Long expedicaoId, SituacaoAutorizacao situacao);
 
-    /** Mesma contagem, ignorando a propria autorizacao (usado na atualizacao). */
     long countByExpedicaoIdAndSituacaoAndIdNot(Long expedicaoId, SituacaoAutorizacao situacao, Long autorizacaoId);
 
-    boolean existsByExpedicaoId(Long expedicaoId);
 }

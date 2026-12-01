@@ -48,7 +48,7 @@ class ExpedicaoControllerTest {
     private ExpedicaoService service;
     private MockMvc mvc;
     private final ExpedicaoResponse response = new ExpedicaoResponse(1L, "EXP-1", "Título", null, "Gruta",
-            null, null, null, null, 5, null, false, null, null, null);
+            null, null, null, null, 5, null, false, null, null, null, null);
 
     @BeforeEach void setup() {
         service = mock(ExpedicaoService.class);

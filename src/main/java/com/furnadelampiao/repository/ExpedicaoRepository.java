@@ -2,6 +2,7 @@ package com.furnadelampiao.repository;
 
 import com.furnadelampiao.model.Expedicao;
 import com.furnadelampiao.model.enums.SituacaoExpedicao;
+import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
 import com.furnadelampiao.repository.expedicao.ExpedicaoRepositoryCustom;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,5 +42,4 @@ public interface ExpedicaoRepository extends JpaRepository<Expedicao, Long>, Exp
             @Param("fimDoDia") LocalDateTime fimDoDia,
             @Param("situacao") SituacaoExpedicao situacao);
 
-    boolean existsByCodigo(String codigo);
 }
