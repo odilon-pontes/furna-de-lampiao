@@ -19,7 +19,7 @@ class FurnaDeLampiaoApplicationTests {
     private EntityManagerFactory entityManagerFactory;
 
     @Test
-    void contextoSobeEMapeiaAs14Entidades() {
-        assertEquals(14, entityManagerFactory.getMetamodel().getEntities().size());
+    void contextoSobeEMapeiaAs15Entidades() {
+        assertEquals(15, entityManagerFactory.getMetamodel().getEntities().size());
     }
 }
