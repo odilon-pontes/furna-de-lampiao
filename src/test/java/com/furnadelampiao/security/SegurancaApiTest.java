@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +39,9 @@ import java.util.Set;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -58,6 +61,20 @@ class SegurancaApiTest {
     private static final String CONSULTA = "t26-consulta";
     private static final String INATIVO = "t26-inativo";
     private static final List<String> USUARIOS = List.of(ADMIN, PESQUISADOR, CONSULTA, INATIVO);
+    private static final String CAVERNA_VALIDA = """
+            {
+              "nomeOficial": "Caverna Teste TUR-26",
+              "codCadastroAmbiental": "T26-CAV-001",
+              "municipio": "Iporanga",
+              "uf": "SP",
+              "coordenadas": {
+                "latitude": -24.5167,
+                "longitude": -48.6992,
+                "datumGeodesico": "SIRGAS2000"
+              },
+              "acessoAtualmentePermitido": true
+            }
+            """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -296,5 +313,47 @@ class SegurancaApiTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("senhaHash"))))
                 .andExpect(content().string(not(containsString("$2a$"))));
+    }
+
+    @Test
+    @DisplayName("PESQUISADOR cria caverna válida e recebe 201 com Location")
+    void pesquisadorCriaCavernaComSucesso() throws Exception {
+        String tokenPesquisador = obterToken(PESQUISADOR);
+        String tokenAdmin = obterToken(ADMIN);
+
+        MvcResult resultado = mockMvc.perform(post("/api/cavernas")
+                        .header("Authorization", "Bearer " + tokenPesquisador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CAVERNA_VALIDA))
+                .andReturn();
+
+        int statusRecebido = resultado.getResponse().getStatus();
+        String corpo = resultado.getResponse().getContentAsString();
+        try {
+            assertEquals(201, statusRecebido, "corpo recebido: " + corpo);
+            String location = resultado.getResponse().getHeader("Location");
+            assertNotNull(location);
+            assertTrue(location.contains("/api/cavernas/"));
+            assertEquals("T26-CAV-001", objectMapper.readTree(corpo).get("codCadastroAmbiental").asText());
+        } finally {
+            // limpeza: remove a caverna criada, mesmo que alguma asserção falhe
+            if (statusRecebido == 201) {
+                long id = objectMapper.readTree(corpo).get("id").asLong();
+                mockMvc.perform(delete("/api/cavernas/" + id)
+                                .header("Authorization", "Bearer " + tokenAdmin))
+                        .andExpect(status().isNoContent());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("CONSULTA não cria caverna nem com corpo válido (403)")
+    void consultaNaoCriaCavernaMesmoComCorpoValido() throws Exception {
+        mockMvc.perform(post("/api/cavernas")
+                        .header("Authorization", "Bearer " + obterToken(CONSULTA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CAVERNA_VALIDA))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 }
