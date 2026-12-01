@@ -15,10 +15,15 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100
 
   servlet:
     multipart:
@@ -39,3 +44,8 @@ app:
 springdoc:
   swagger-ui:
     persist-authorization: true
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
