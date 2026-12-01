@@ -1,6 +1,8 @@
 package com.furnadelampiao.service;
 
 import com.furnadelampiao.dto.expedicao.*;
+import com.furnadelampiao.dto.PaginaResponse;
+import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
 import com.furnadelampiao.exception.*;
 import com.furnadelampiao.mapper.ExpedicaoMapper;
 import com.furnadelampiao.model.*;
@@ -10,6 +12,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -110,5 +116,22 @@ class ExpedicaoServiceTest {
     @Test void buscarPorIdInexistenteRetorna404() {
         when(expedicaoRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(99L));
+    }
+
+    @Test void buscarExpedicoesPaginadas() {
+        ExpedicaoFiltro filtro = new ExpedicaoFiltro(null, null, null, null, null, null, null, null);
+        Pageable pageable = PageRequest.of(0, 20);
+        ExpedicaoResumoResponse item = new ExpedicaoResumoResponse("EXP-1", "Título", "Gruta",
+                LocalDateTime.of(2026, 1, 1, 10, 0), LocalDateTime.of(2026, 1, 2, 10, 0), null);
+        Page<ExpedicaoResumoResponse> pagina = new PageImpl<>(List.of(item), pageable, 1);
+        when(expedicaoRepository.buscaExpedicaoFiltro(filtro, pageable)).thenReturn(pagina);
+
+        PaginaResponse<ExpedicaoResumoResponse> resultado = service.buscar(filtro, pageable);
+
+        assertEquals(1, resultado.totalElements());
+        assertEquals(0, resultado.page());
+        assertEquals(20, resultado.size());
+        assertEquals("EXP-1", resultado.content().get(0).codigo());
+        verify(expedicaoRepository).buscaExpedicaoFiltro(filtro, pageable);
     }
 }
