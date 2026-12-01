@@ -99,12 +99,14 @@ public class ExpedicaoService {
     @Transactional
     public void remover(Long id) {
         Expedicao expedicao = buscarEntidade(id);
+
         verificarDependencias(id);
-        PlanoSeguranca plano = planoSegurancaRepository.findByExpedicao_Id(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Plano de segurança não encontrado para a expedição: " + id));
+
+        PlanoSeguranca plano = expedicao.getPlanoSeguranca();
+
         expedicaoRepository.delete(expedicao);
         expedicaoRepository.flush();
+
         planoSegurancaRepository.delete(plano);
     }
 

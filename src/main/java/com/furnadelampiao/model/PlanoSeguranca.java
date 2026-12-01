@@ -57,7 +57,6 @@ public class PlanoSeguranca {
     @Column(name = "mapa_rota_tamanho_bytes")
     private Long mapaRotaTamanhoBytes;
 
-    @Setter(AccessLevel.PACKAGE)
     @OneToOne(mappedBy = "planoSeguranca", fetch = FetchType.LAZY)
     private Expedicao expedicao;
 }
