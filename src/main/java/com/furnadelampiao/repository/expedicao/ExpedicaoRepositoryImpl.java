@@ -19,20 +19,79 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import jakarta.persistence.criteria.Subquery;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
+import java.util.ArrayList;
+import java.util.Map;
 
-@Repository 
+@Repository
 public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
 
-    @PersistenceContext 
+    @PersistenceContext
     private EntityManager em;
 
-    public List<Expedicao> buscaExpedicaoFiltro(ExpedicaoFiltro filtro) {
+    private static final Map<String, String> CAMPOS_ORDENACAO_PERMITIDOS = Map.of(
+        "id", "id",
+        "situacao", "situacao",
+        "inicioPrevisto", "inicioPrevisto",
+        "terminoPrevisto", "terminoPrevisto",
+        "orcamentoAprovado", "orcamentoAprovado"
+    );
+
+    @Override
+    public Page<Expedicao> buscaExpedicaoFiltro(ExpedicaoFiltro filtro, Pageable pageable) {
         CriteriaBuilder cb = this.em.getCriteriaBuilder();
+
         CriteriaQuery<Expedicao> query = cb.createQuery(Expedicao.class);
         Root<Expedicao> root = query.from(Expedicao.class);
+
+        Predicate predicate = construirPredicates(filtro, cb, query, root);
+        query.where(predicate);
+
+        List<Order> orders = construirOrdenacao(pageable.getSort(), cb, root);
+        if (!orders.isEmpty()) {
+            query.orderBy(orders);
+        }
+
+        TypedQuery<Expedicao> typedQuery = em.createQuery(query);
+        typedQuery.setFirstResult((int) pageable.getOffset());
+        typedQuery.setMaxResults(pageable.getPageSize());
+
+        List<Expedicao> resultados = typedQuery.getResultList();
+
+        long total = executarContagem(filtro, cb);
+
+        return new PageImpl<>(resultados, pageable, total);
+    }
+
+    private long executarContagem(ExpedicaoFiltro filtro, CriteriaBuilder cb) {
+        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
+        Root<Expedicao> countRoot = countQuery.from(Expedicao.class);
+
+        Predicate countPredicate = construirPredicates(filtro, cb, countQuery, countRoot);
+
+        countQuery.select(cb.count(countRoot));
+        countQuery.where(countPredicate);
+
+        return em.createQuery(countQuery).getSingleResult();
+    }
+
+    private Predicate construirPredicates(
+            ExpedicaoFiltro filtro,
+            CriteriaBuilder cb,
+            AbstractQuery<?> query,
+            Root<Expedicao> root) {
+
         Predicate predicate = cb.conjunction();
+
+        if (filtro == null) {
+            return predicate;
+        }
 
         if (filtro.situacao() != null) {
             predicate = cb.and(
@@ -44,14 +103,14 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
         if (filtro.inicio() != null) {
             predicate = cb.and(
                 predicate,
-                cb.greaterThan(root.get("inicioPrevisto"), filtro.inicio())
+                cb.greaterThanOrEqualTo(root.get("inicioPrevisto"), filtro.inicio())
             );
         }
 
         if (filtro.termino() != null) {
             predicate = cb.and(
                 predicate,
-                cb.lessThan(root.get("terminoPrevisto"), filtro.termino())
+                cb.lessThanOrEqualTo(root.get("terminoPrevisto"), filtro.termino())
             );
         }
 
@@ -132,9 +191,26 @@ public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
             );
         }
 
-        query.where(predicate);
-        TypedQuery<Expedicao> typedQuery = em.createQuery(query);
+        return predicate;
+    }
 
-        return typedQuery.getResultList();
+    private List<Order> construirOrdenacao(Sort sort, CriteriaBuilder cb, Root<Expedicao> root) {
+        List<Order> orders = new ArrayList<>();
+
+        if (sort.isUnsorted()) {
+            return orders;
+        }
+
+        for (Sort.Order sortOrder : sort) {
+            String propriedade = sortOrder.getProperty();
+
+            if (CAMPOS_ORDENACAO_PERMITIDOS.containsKey(propriedade)) {
+                String atributoEntidade = CAMPOS_ORDENACAO_PERMITIDOS.get(propriedade);
+                Path<?> path = root.get(atributoEntidade);
+                orders.add(sortOrder.isAscending() ? cb.asc(path) : cb.desc(path));
+            }
+        }
+
+        return orders;
     }
 }

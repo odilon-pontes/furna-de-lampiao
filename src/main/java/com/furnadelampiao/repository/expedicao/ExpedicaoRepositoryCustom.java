@@ -1,10 +1,12 @@
 package com.furnadelampiao.repository.expedicao;
 
-import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
 import com.furnadelampiao.model.Expedicao;
 
 public interface ExpedicaoRepositoryCustom {
-    List<Expedicao> buscaExpedicaoFiltro(ExpedicaoFiltro filtro);
+    Page<Expedicao> buscaExpedicaoFiltro(ExpedicaoFiltro filtro, Pageable pageable);
 }
