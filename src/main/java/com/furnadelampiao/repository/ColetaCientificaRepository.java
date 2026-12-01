@@ -1,28 +1,27 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.ColetaCientifica;
-import com.furnadelampiao.enums.MetodoEmpregado;
-import com.furnadelampiao.enums.SituacaoValidacaoColeta;
+import com.furnadelampiao.model.ColetaCientifica;
+import com.furnadelampiao.model.enums.MetodoEmpregado;
+import com.furnadelampiao.model.enums.SituacaoValidacaoColeta;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-public interface ColetaCientificaRepository
-        extends Repository<ColetaCientifica, Long> {
+public interface ColetaCientificaRepository extends JpaRepository<ColetaCientifica, Long> {
 
-    List<ColetaCientifica> buscarPorPesquisadorId(Long pesquisadorId);
+    boolean existsByExpedicaoId(Long expedicaoId);
 
-    List<ColetaCientifica> buscarPorExpedicaoId(Long expedicaoId);
+    List<ColetaCientifica> findByPesquisadorId(Long pesquisadorId);
 
-    List<ColetaCientifica> buscarPorSetorId(Long setorId);
+    List<ColetaCientifica> findByExpedicaoId(Long expedicaoId);
 
-    List<ColetaCientifica> buscarPorSituacaoValidacao(
-            SituacaoValidacaoColeta situacao);
+    List<ColetaCientifica> findBySetorId(Long setorId);
 
-    List<ColetaCientifica> buscarPorMetodoEmpregado(
-            MetodoEmpregado metodo);
+    List<ColetaCientifica> findBySituacaoValidacao(SituacaoValidacaoColeta situacao);
 
-    List<ColetaCientifica> buscarPorPeriodo(
-            LocalDateTime inicio,
-            LocalDateTime fim);
+    List<ColetaCientifica> findByMetodoEmpregado(MetodoEmpregado metodo);
+
+    List<ColetaCientifica> findByDataHoraColetaBetween(LocalDateTime inicio, LocalDateTime fim);
+
 }

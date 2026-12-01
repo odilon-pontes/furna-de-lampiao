@@ -1,0 +1,555 @@
+{
+  "info": {
+    "_postman_id": "8ba44f87-b180-4798-bfd3-b70d273d92ed",
+    "name": "furna-de-lampiao",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56683491",
+    "_collection_link": "https://go.postman.co/collection/56683491-8ba44f87-b180-4798-bfd3-b70d273d92ed?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Cavernas",
+      "item": [
+        {
+          "name": "GetCaverna",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GetIdCaverna",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PostCaverna",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nomeOficial\": \"Gruta da Pedra Branca\",\r\n  \"codCadastroAmbiental\": \"CAD-AC-2026-001\",\r\n  \"municipio\": \"Rio Branco\",\r\n  \"uf\": \"AC\",\r\n  \"coordenadas\": {\r\n    \"latitude\": -9.9747,\r\n    \"longitude\": -67.8243,\r\n    \"datumGeodesico\": \"SIRGAS2000\"\r\n  },\r\n  \"altitude\": 185.5,\r\n  \"extensao\": 1250.75,\r\n  \"dataUltimaInspecao\": \"2026-12-01\",\r\n  \"acessoAtualmentePermitido\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cavernas",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cavernas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PutCaverna",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nomeOficial\": \"Caverna do Diabo\",\r\n  \"codCadastroAmbiental\": \"CAV-001\",\r\n  \"municipio\": \"Eldorado\",\r\n  \"uf\": \"SP\",\r\n  \"coordenadas\": {\r\n    \"latitude\": -24.527800,\r\n    \"longitude\": -48.698600,\r\n    \"datumGeodesico\": \"SIRGAS2000\"\r\n  },\r\n  \"altitude\": 540.00,\r\n  \"extensao\": 6320.50,\r\n  \"dataUltimaInspecao\": \"2026-03-10\",\r\n  \"acessoAtualmentePermitido\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cavernas/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cavernas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteCaverna",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/cavernas/11",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cavernas",
+                "11"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "item": [
+        {
+          "name": "PostLogin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"pesquisador\",\r\n  \"senha\": \"pesquisador123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Expedicoes",
+      "item": [
+        {
+          "name": "GetExpedicao",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0wk0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/expedicoes?size=2",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expedicoes"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GetIdExpedicao",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/expedicoes/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expedicoes",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PostExpedicao",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"codigo\": \"EXP-2026-111\",\r\n  \"titulo\": \"Expedição de Exploração da Caverna\",\r\n  \"objetivo\": \"Realizar levantamento topográfico, mapeamento e análise das condições ambientais da caverna.\",\r\n  \"inicioPrevisto\": \"2026-12-10T08:00:00\",\r\n  \"terminoPrevisto\": \"2026-12-15T17:00:00\",\r\n  \"orcamentoAprovado\": 15000.00,\r\n  \"qtdMaxParticipantes\": 10,\r\n  \"cavernaId\": 1,\r\n  \"setoresIds\": [\r\n    1\r\n  ],\r\n  \"planoSeguranca\": {\r\n    \"procedimentosEvacuacao\": [\r\n      \"Interromper imediatamente as atividades em caso de emergência.\",\r\n      \"Reunir todos os participantes no ponto de encontro.\",\r\n      \"Realizar a contagem dos integrantes da equipe.\",\r\n      \"Acionar os serviços de emergência quando necessário.\"\r\n    ],\r\n    \"pontoExternoEncontro\": {\r\n      \"latitude\": -24.5167,\r\n      \"longitude\": -48.6992,\r\n      \"datumGeodesico\": \"SIRGAS2000\"\r\n    },\r\n    \"tempoMaxSemComunicacao\": 30,\r\n    \"telefoneEmergencia\": \"(15) 3333-4444\",\r\n    \"necessidadeEquipeMedica\": true\r\n  }\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/expedicoes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expedicoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PutExpedicao",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"codigo\": \"EXP-2026-001\",\r\n  \"titulo\": \"Mapeamento inicial da Furna de Lampião\",\r\n  \"objetivo\": \"Levantamento topográfico e coleta de amostras minerais\",\r\n  \"inicioPrevisto\": \"2026-10-01T08:00:00\",\r\n  \"terminoPrevisto\": \"2026-10-03T18:00:00\",\r\n  \"orcamentoAprovado\": 15000.00,\r\n  \"qtdMaxParticipantes\": 6,\r\n  \"cavernaId\": 1,\r\n  \"setoresIds\": [\r\n    1,\r\n    2\r\n  ],\r\n  \"planoSeguranca\": {\r\n    \"procedimentosEvacuacao\": [\r\n      \"Evacuar pela entrada principal da caverna.\",\r\n      \"Manter o grupo reunido durante a evacuação.\",\r\n      \"Comunicar a equipe de apoio.\"\r\n    ],\r\n    \"pontoExternoEncontro\": {\r\n      \"latitude\": -7.119500,\r\n      \"longitude\": -34.845000,\r\n      \"datumGeodesico\": \"SIRGAS2000\"\r\n    },\r\n    \"tempoMaxSemComunicacao\": 30,\r\n    \"telefoneEmergencia\": \"193\",\r\n    \"necessidadeEquipeMedica\": false\r\n  }\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/expedicoes/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expedicoes",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteExpedicao",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/expedicoes/16",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expedicoes",
+                "16"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "GetUsuario",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0wk0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/usuarios",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GetIdUsuario",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0chn}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/usuarios/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "usuarios",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PostUsuario",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_15gf}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"maria.silva\",\r\n  \"senha\": \"senha1234\",\r\n  \"perfis\": [\r\n    \"PESQUISADOR\"\r\n  ],\r\n  \"ativo\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/usuarios",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PutUsuario",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_15gf}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"perfis\": [\r\n    \"PESQUISADOR\"\r\n  ],\r\n  \"ativo\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/usuarios/2",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "usuarios",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DeleteUsuario",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_15gf}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/usuarios/22",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "usuarios",
+                "22"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_0chn",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0wk0",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_15gf",
+      "secret": true
+    }
+  ]
+}

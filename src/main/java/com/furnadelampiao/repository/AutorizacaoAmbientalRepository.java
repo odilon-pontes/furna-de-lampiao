@@ -1,11 +1,15 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.AutorizacaoAmbiental;
+import com.furnadelampiao.model.AutorizacaoAmbiental;
+import com.furnadelampiao.model.enums.SituacaoAutorizacao;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface AutorizacaoAmbientalRepository
-        extends Repository<AutorizacaoAmbiental, Long> {
+public interface AutorizacaoAmbientalRepository extends JpaRepository<AutorizacaoAmbiental, Long> {
 
-    long contarVigentesPorExpedicao(Long expedicaoId, Long autorizacaoId);
+    boolean existsByExpedicaoId(Long expedicaoId);
 
-    byte[] buscarArquivoPdfPorId(Long id);
+    long countByExpedicaoIdAndSituacao(Long expedicaoId, SituacaoAutorizacao situacao);
+
+    long countByExpedicaoIdAndSituacaoAndIdNot(Long expedicaoId, SituacaoAutorizacao situacao, Long autorizacaoId);
+
 }

@@ -1,540 +1,137 @@
 package com.furnadelampiao.service;
 
-import com.furnadelampiao.domain.Caverna;
-import com.furnadelampiao.domain.Expedicao;
-import com.furnadelampiao.domain.PlanoSeguranca;
-import com.furnadelampiao.domain.Setor;
-import com.furnadelampiao.dto.ExpedicaoDetalheDTO;
-import com.furnadelampiao.dto.ExpedicaoResumoDTO;
-import com.furnadelampiao.enums.SituacaoExpedicao;
-import com.furnadelampiao.repository.CavernaRepository;
-import com.furnadelampiao.repository.ExpedicaoRepository;
-import com.furnadelampiao.repository.PlanoSegurancaRepository;
-import com.furnadelampiao.repository.SetorRepository;
-import org.junit.jupiter.api.BeforeEach;
+import com.furnadelampiao.dto.expedicao.*;
+import com.furnadelampiao.dto.PaginaResponse;
+import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
+import com.furnadelampiao.exception.*;
+import com.furnadelampiao.mapper.ExpedicaoMapper;
+import com.furnadelampiao.model.*;
+import com.furnadelampiao.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityTransaction;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ExpedicaoServiceTest {
+    @Mock ExpedicaoRepository expedicaoRepository;
+    @Mock ExpedicaoMapper expedicaoMapper;
+    @Mock PlanoSegurancaRepository planoRepository;
+    @Mock CavernaRepository cavernaRepository;
+    @Mock SetorRepository setorRepository;
+    @Mock ParticipacaoRepository participacaoRepository;
+    @Mock MovimentacaoRepository movimentacaoRepository;
+    @Mock ColetaCientificaRepository coletaRepository;
+    @Mock RelatorioRepository relatorioRepository;
+    @Mock AutorizacaoAmbientalRepository autorizacaoRepository;
+    @InjectMocks ExpedicaoService service;
 
-    @Mock
-    private EntityManager entityManager;
-
-    @Mock
-    private EntityTransaction transaction;
-
-    @Mock
-    private ExpedicaoRepository repository;
-
-    @Mock
-    private CavernaRepository cavernaRepository;
-
-    @Mock
-    private PlanoSegurancaRepository planoSegurancaRepository;
-
-    @Mock
-    private SetorRepository setorRepository;
-
-    private ExpedicaoService service;
-
-    @BeforeEach
-    void setUp() {
-        lenient().when(entityManager.getTransaction()).thenReturn(transaction);
-        service = new ExpedicaoService(
-                entityManager, repository, cavernaRepository, planoSegurancaRepository, setorRepository);
+    private ExpedicaoCreateRequest request(String codigo, LocalDateTime inicio, LocalDateTime termino, List<Long> setores) {
+        return new ExpedicaoCreateRequest(codigo, "Título", null, inicio, termino, BigDecimal.ZERO, 3,
+                1L, setores, null);
     }
 
-    private Caverna cavernaExistente(Long id) {
-        Caverna caverna = Caverna.builder().nomeOficial("Gruta X").build();
-        caverna.setId(id);
-        return caverna;
+    private void nenhumaExpedicaoVinculada() {
+        when(participacaoRepository.existsByExpedicaoId(7L)).thenReturn(false);
+        when(movimentacaoRepository.existsByExpedicaoId(7L)).thenReturn(false);
+        when(coletaRepository.existsByExpedicaoId(7L)).thenReturn(false);
+        when(relatorioRepository.existsByExpedicaoId(7L)).thenReturn(false);
+        when(autorizacaoRepository.existsByExpedicaoId(7L)).thenReturn(false);
     }
 
-    private PlanoSeguranca planoExistente(Long id) {
+    @Test void criarComSucesso() {
+        LocalDateTime inicio = LocalDateTime.of(2026, 1, 1, 10, 0);
+        Caverna caverna = Caverna.builder().id(1L).build();
+        Expedicao entidade = Expedicao.builder().planoSeguranca(PlanoSeguranca.builder().build()).build();
+        ExpedicaoResponse response = mock(ExpedicaoResponse.class);
+        when(expedicaoRepository.existsByCodigo("EXP-1")).thenReturn(false);
+        when(cavernaRepository.findById(1L)).thenReturn(Optional.of(caverna));
+        when(expedicaoMapper.toEntity(any(), eq(caverna), eq(List.of()))).thenReturn(entidade);
+        when(planoRepository.save(any())).thenReturn(entidade.getPlanoSeguranca());
+        when(expedicaoRepository.save(entidade)).thenReturn(entidade);
+        when(expedicaoMapper.toResponse(entidade)).thenReturn(response);
+        assertSame(response, service.criar(request("EXP-1", inicio, inicio.plusDays(1), List.of())));
+    }
+
+    @Test void codigoDuplicadoRetornaConflito() {
+        when(expedicaoRepository.existsByCodigo("EXP-1")).thenReturn(true);
+        assertThrows(ConflitoNegocioException.class, () -> service.criar(request("EXP-1", LocalDateTime.now(), LocalDateTime.now().plusDays(1), List.of())));
+    }
+
+    @Test void cavernaInexistenteRetorna404() {
+        when(expedicaoRepository.existsByCodigo("EXP-1")).thenReturn(false);
+        when(cavernaRepository.findById(1L)).thenReturn(Optional.empty());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.criar(request("EXP-1", LocalDateTime.now(), LocalDateTime.now().plusDays(1), List.of())));
+    }
+
+    @Test void setorDeOutraCavernaRetorna400() {
+        Caverna caverna = Caverna.builder().id(1L).build();
+        Setor setor = Setor.builder().id(2L).caverna(Caverna.builder().id(9L).build()).build();
+        when(expedicaoRepository.existsByCodigo("EXP-1")).thenReturn(false);
+        when(cavernaRepository.findById(1L)).thenReturn(Optional.of(caverna));
+        when(setorRepository.findById(2L)).thenReturn(Optional.of(setor));
+        assertThrows(RegraNegocioException.class, () -> service.criar(request("EXP-1", LocalDateTime.now(), LocalDateTime.now().plusDays(1), List.of(2L))));
+    }
+
+    @Test void terminoMenorOuIgualAoInicioRetorna400() {
+        LocalDateTime data = LocalDateTime.now();
+        when(expedicaoRepository.existsByCodigo("EXP-1")).thenReturn(false);
+        when(cavernaRepository.findById(1L)).thenReturn(Optional.of(Caverna.builder().id(1L).build()));
+        assertThrows(RegraNegocioException.class, () -> service.criar(request("EXP-1", data, data, List.of())));
+    }
+
+    @Test void removerComDependenciaRetorna409() {
+        when(expedicaoRepository.findById(7L)).thenReturn(Optional.of(Expedicao.builder().id(7L).build()));
+        when(participacaoRepository.existsByExpedicaoId(7L)).thenReturn(true);
+        assertThrows(ConflitoNegocioException.class, () -> service.remover(7L));
+        verify(expedicaoRepository, never()).delete(any());
+    }
+
+    @Test void removerComSucessoApagaExpedicaoAntesDoPlano() {
+        Expedicao expedicao = Expedicao.builder().id(7L).build();
         PlanoSeguranca plano = PlanoSeguranca.builder().build();
-        plano.setId(id);
-        return plano;
+        when(expedicaoRepository.findById(7L)).thenReturn(Optional.of(expedicao));
+        nenhumaExpedicaoVinculada();
+        when(planoRepository.findByExpedicao_Id(7L)).thenReturn(Optional.of(plano));
+        service.remover(7L);
+        var ordem = inOrder(expedicaoRepository, planoRepository);
+        ordem.verify(expedicaoRepository).delete(expedicao);
+        ordem.verify(expedicaoRepository).flush();
+        ordem.verify(planoRepository).delete(plano);
     }
 
-    private Setor setorDaCaverna(Long id, Long cavernaId) {
-        Setor setor = Setor.builder().caverna(cavernaExistente(cavernaId)).build();
-        setor.setId(id);
-        return setor;
+    @Test void buscarPorIdInexistenteRetorna404() {
+        when(expedicaoRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(99L));
     }
 
-    private Expedicao expedicaoValida() {
-        return Expedicao.builder()
-                .codigo("EXP-001")
-                .titulo("Expedição Serra Verde")
-                .objetivo("Mapeamento")
-                .inicioPrevisto(LocalDateTime.now().plusDays(1))
-                .terminoPrevisto(LocalDateTime.now().plusDays(5))
-                .orcamentoAprovado(new BigDecimal("1000.00"))
-                .custoRealizado(new BigDecimal("0.00"))
-                .qtdMaxParticipantes(10)
-                .caverna(cavernaExistente(1L))
-                .planoSeguranca(planoExistente(2L))
-                .build();
-    }
-
-    private void mockAssociacoesValidas() {
-        when(cavernaRepository.buscarPorId(1L)).thenReturn(cavernaExistente(1L));
-        when(planoSegurancaRepository.buscarPorId(2L)).thenReturn(planoExistente(2L));
-    }
-
-    @Test
-    void cadastrar_devePersistirEDefinirSituacaoPlanejada_quandoValidaSemSituacao() {
-        Expedicao expedicao = expedicaoValida();
-        mockAssociacoesValidas();
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(null);
-
-        service.cadastrar(expedicao);
-
-        assertEquals(SituacaoExpedicao.PLANEJADA, expedicao.getSituacao());
-        verify(transaction).begin();
-        verify(repository).salvar(expedicao);
-        verify(transaction).commit();
-    }
-
-    @Test
-    void cadastrar_naoDeveAlterarSituacao_quandoJaInformada() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setSituacao(SituacaoExpedicao.AUTORIZADA);
-        mockAssociacoesValidas();
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(null);
-
-        service.cadastrar(expedicao);
-
-        assertEquals(SituacaoExpedicao.AUTORIZADA, expedicao.getSituacao());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoCodigoJaCadastrado() {
-        Expedicao expedicao = expedicaoValida();
-        mockAssociacoesValidas();
-        Expedicao existente = expedicaoValida();
-        existente.setId(99L);
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(existente);
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoExpedicaoNula() {
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoCodigoAusente() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setCodigo(" ");
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoTituloAusente() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setTitulo(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoCavernaNaoInformada() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setCaverna(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoCavernaNaoExisteNoBanco() {
-        Expedicao expedicao = expedicaoValida();
-        when(cavernaRepository.buscarPorId(1L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoPlanoSegurancaNaoInformado() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setPlanoSeguranca(null);
-        when(cavernaRepository.buscarPorId(1L)).thenReturn(cavernaExistente(1L));
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoPlanoSegurancaNaoExisteNoBanco() {
-        Expedicao expedicao = expedicaoValida();
-        when(cavernaRepository.buscarPorId(1L)).thenReturn(cavernaExistente(1L));
-        when(planoSegurancaRepository.buscarPorId(2L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoDatasAusentes() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setInicioPrevisto(null);
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoTerminoNaoPosteriorAoInicio() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setTerminoPrevisto(expedicao.getInicioPrevisto());
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoQtdMaxParticipantesZeroOuNula() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setQtdMaxParticipantes(0);
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoOrcamentoNegativo() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setOrcamentoAprovado(new BigDecimal("-1"));
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveLancarExcecao_quandoCustoRealizadoNegativo() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setCustoRealizado(new BigDecimal("-1"));
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar(expedicao));
-        verify(repository, never()).salvar(any());
-    }
-
-    @Test
-    void cadastrar_deveDefinirCancelamentoEmergencialComoFalse_quandoNulo() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setCancelamentoEmergencial(null);
-        mockAssociacoesValidas();
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(null);
-
-        service.cadastrar(expedicao);
-
-        assertFalse(expedicao.getCancelamentoEmergencial());
-    }
-
-    @Test
-    void buscarPorId_deveRetornar_quandoEncontrada() {
-        Expedicao expedicao = expedicaoValida();
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-
-        assertSame(expedicao, service.buscarPorId(1L));
-    }
-
-    @Test
-    void buscarPorId_deveLancarExcecao_quandoIdNulo() {
-        assertThrows(IllegalArgumentException.class, () -> service.buscarPorId(null));
-    }
-
-    @Test
-    void buscarDetalhesPorId_deveDelegarParaRepositorio() {
-        ExpedicaoDetalheDTO dto = new ExpedicaoDetalheDTO(
-                1L, "EXP-001", "Título", "Objetivo", "Gruta X",
-                LocalDateTime.now(), LocalDateTime.now().plusDays(1),
-                BigDecimal.TEN, BigDecimal.ONE, 10, SituacaoExpedicao.PLANEJADA, false);
-        when(repository.buscarDetalhesPorId(1L)).thenReturn(dto);
-
-        assertSame(dto, service.buscarDetalhesPorId(1L));
-    }
-
-    @Test
-    void buscarDetalhesPorId_deveLancarExcecao_quandoIdNulo() {
-        assertThrows(IllegalArgumentException.class, () -> service.buscarDetalhesPorId(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarTodos_deveDelegarParaRepositorio() {
-        List<Expedicao> lista = Arrays.asList(expedicaoValida());
-        when(repository.listarTodos()).thenReturn(lista);
-
-        assertEquals(lista, service.listarTodos());
-    }
-
-    @Test
-    void listarPorCaverna_deveDelegarParaRepositorio() {
-        List<Expedicao> lista = Arrays.asList(expedicaoValida());
-        when(repository.listarPorCaverna(1L)).thenReturn(lista);
-
-        assertEquals(lista, service.listarPorCaverna(1L));
-    }
-
-    @Test
-    void listarPorCaverna_deveLancarExcecao_quandoIdNulo() {
-        assertThrows(IllegalArgumentException.class, () -> service.listarPorCaverna(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarPorSituacao_deveDelegarParaRepositorio() {
-        List<Expedicao> lista = Arrays.asList(expedicaoValida());
-        when(repository.listarPorSituacao(SituacaoExpedicao.PLANEJADA)).thenReturn(lista);
-
-        assertEquals(lista, service.listarPorSituacao(SituacaoExpedicao.PLANEJADA));
-    }
-
-    @Test
-    void listarPorSituacao_deveLancarExcecao_quandoNula() {
-        assertThrows(IllegalArgumentException.class, () -> service.listarPorSituacao(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarResumoPorPeriodoESituacao_deveDelegarParaRepositorio() {
-        LocalDate inicio = LocalDate.now();
-        LocalDate fim = inicio.plusDays(10);
-        List<ExpedicaoResumoDTO> lista = Arrays.asList(
-                new ExpedicaoResumoDTO("EXP-001", "T", "C",
-                        LocalDateTime.now(), LocalDateTime.now(), SituacaoExpedicao.PLANEJADA));
-        when(repository.listarResumoPorPeriodoESituacao(inicio, fim, SituacaoExpedicao.PLANEJADA))
-                .thenReturn(lista);
-
-        assertEquals(lista, service.listarResumoPorPeriodoESituacao(inicio, fim, SituacaoExpedicao.PLANEJADA));
-    }
-
-    @Test
-    void listarResumoPorPeriodoESituacao_deveLancarExcecao_quandoDatasNulas() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.listarResumoPorPeriodoESituacao(null, LocalDate.now(), SituacaoExpedicao.PLANEJADA));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarResumoPorPeriodoESituacao_deveLancarExcecao_quandoFimAntesDoInicio() {
-        LocalDate inicio = LocalDate.now();
-        LocalDate fim = inicio.minusDays(1);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.listarResumoPorPeriodoESituacao(inicio, fim, SituacaoExpedicao.PLANEJADA));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarResumoPorPeriodoESituacao_deveLancarExcecao_quandoSituacaoNula() {
-        LocalDate inicio = LocalDate.now();
-        LocalDate fim = inicio.plusDays(1);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.listarResumoPorPeriodoESituacao(inicio, fim, null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void atualizar_deveAtualizar_quandoValidaSemConflito() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        mockAssociacoesValidas();
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(expedicao);
-
-        service.atualizar(expedicao);
-
-        verify(repository).atualizar(expedicao);
-    }
-
-    @Test
-    void atualizar_deveLancarExcecao_quandoIdNulo() {
-        Expedicao expedicao = expedicaoValida();
-        mockAssociacoesValidas();
-
-        assertThrows(IllegalArgumentException.class, () -> service.atualizar(expedicao));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void atualizar_deveLancarExcecao_quandoOutraExpedicaoTemMesmoCodigo() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        mockAssociacoesValidas();
-        Expedicao outra = expedicaoValida();
-        outra.setId(2L);
-        when(repository.buscarPorCodigo("EXP-001")).thenReturn(outra);
-
-        assertThrows(IllegalArgumentException.class, () -> service.atualizar(expedicao));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void removerPorId_deveRemover_quandoIdValido() {
-        service.removerPorId(1L);
-        verify(repository).removerPorId(1L);
-    }
-
-    @Test
-    void removerPorId_deveLancarExcecao_quandoIdNulo() {
-        assertThrows(IllegalArgumentException.class, () -> service.removerPorId(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void associarSetor_deveAssociar_quandoValido() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        Setor setor = setorDaCaverna(10L, 1L);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-        when(setorRepository.buscarPorId(10L)).thenReturn(setor);
-
-        service.associarSetor(1L, 10L);
-
-        assertTrue(expedicao.getSetoresVisitados().contains(setor));
-        verify(repository).atualizar(expedicao);
-    }
-
-    @Test
-    void associarSetor_deveLancarExcecao_quandoIdsNulos() {
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(null, 1L));
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(1L, null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void associarSetor_deveLancarExcecao_quandoExpedicaoNaoExiste() {
-        when(repository.buscarPorId(1L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void associarSetor_deveLancarExcecao_quandoSetorNaoExiste() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-        when(setorRepository.buscarPorId(10L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void associarSetor_deveLancarExcecao_quandoSetorDeOutraCaverna() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        Setor setorDeOutraCaverna = setorDaCaverna(10L, 999L);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-        when(setorRepository.buscarPorId(10L)).thenReturn(setorDeOutraCaverna);
-
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void associarSetor_deveLancarExcecao_quandoJaAssociado() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        Setor setor = setorDaCaverna(10L, 1L);
-        expedicao.getSetoresVisitados().add(setor);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-        when(setorRepository.buscarPorId(10L)).thenReturn(setor);
-
-        assertThrows(IllegalArgumentException.class, () -> service.associarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void desassociarSetor_deveRemoverAssociacao_quandoValido() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        Setor setor = setorDaCaverna(10L, 1L);
-        expedicao.getSetoresVisitados().add(setor);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-
-        service.desassociarSetor(1L, 10L);
-
-        assertTrue(expedicao.getSetoresVisitados().isEmpty());
-        verify(repository).atualizar(expedicao);
-    }
-
-    @Test
-    void desassociarSetor_deveLancarExcecao_quandoIdsNulos() {
-        assertThrows(IllegalArgumentException.class, () -> service.desassociarSetor(null, 1L));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void desassociarSetor_deveLancarExcecao_quandoExpedicaoNaoExiste() {
-        when(repository.buscarPorId(1L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.desassociarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void desassociarSetor_deveLancarExcecao_quandoSetorNaoAssociado() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-
-        assertThrows(IllegalArgumentException.class, () -> service.desassociarSetor(1L, 10L));
-        verify(repository, never()).atualizar(any());
-    }
-
-    @Test
-    void listarSetoresVisitados_deveRetornarLista_quandoExpedicaoExiste() {
-        Expedicao expedicao = expedicaoValida();
-        expedicao.setId(1L);
-        Setor setor = setorDaCaverna(10L, 1L);
-        expedicao.setSetoresVisitados(new ArrayList<>(List.of(setor)));
-        when(repository.buscarPorId(1L)).thenReturn(expedicao);
-
-        assertEquals(List.of(setor), service.listarSetoresVisitados(1L));
-    }
-
-    @Test
-    void listarSetoresVisitados_deveLancarExcecao_quandoIdNulo() {
-        assertThrows(IllegalArgumentException.class, () -> service.listarSetoresVisitados(null));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void listarSetoresVisitados_deveLancarExcecao_quandoExpedicaoNaoExiste() {
-        when(repository.buscarPorId(1L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.listarSetoresVisitados(1L));
+    @Test void buscarExpedicoesPaginadas() {
+        ExpedicaoFiltro filtro = new ExpedicaoFiltro(null, null, null, null, null, null, null, null);
+        Pageable pageable = PageRequest.of(0, 20);
+        ExpedicaoResumoResponse item = new ExpedicaoResumoResponse("EXP-1", "Título", "Gruta",
+                LocalDateTime.of(2026, 1, 1, 10, 0), LocalDateTime.of(2026, 1, 2, 10, 0), null);
+        Page<ExpedicaoResumoResponse> pagina = new PageImpl<>(List.of(item), pageable, 1);
+        when(expedicaoRepository.buscaExpedicaoFiltro(filtro, pageable)).thenReturn(pagina);
+
+        PaginaResponse<ExpedicaoResumoResponse> resultado = service.buscar(filtro, pageable);
+
+        assertEquals(1, resultado.totalElements());
+        assertEquals(0, resultado.page());
+        assertEquals(20, resultado.size());
+        assertEquals("EXP-1", resultado.content().get(0).codigo());
+        verify(expedicaoRepository).buscaExpedicaoFiltro(filtro, pageable);
     }
 }

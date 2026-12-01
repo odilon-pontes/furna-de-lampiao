@@ -1,0 +1,51 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+
+  application:
+    name: furna-de-lampiao
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+  servlet:
+    multipart:
+      max-file-size: ${app.upload.mapa-rota.max-size:5MB}
+
+server:
+  tomcat:
+    max-swallow-size: 20MB
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:troque-esta-chave-por-uma-chave-secreta-de-pelo-menos-32-bytes}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+
+  upload:
+    mapa-rota:
+      max-size: 5MB
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE

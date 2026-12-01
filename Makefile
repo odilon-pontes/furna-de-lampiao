@@ -1,5 +1,5 @@
 run:
-	mvn exec:java -Dexec.mainClass="com.furnadelampiao.Main"
+	mvn spring-boot:run
 
 db-up:
 	docker compose up -d
@@ -10,8 +10,11 @@ db-down:
 db-logs:
 	docker compose logs -f postgres
 
+migrate:
+	docker compose exec -T postgres psql -U postgres -d furna_db < scripts/migrate-lob-to-bytea.sql
+
 seed:
-	mvn compile exec:java "-Dexec.mainClass=com.furnadelampiao.seed.SeedRunner"
+	docker compose exec -T postgres psql -U postgres -d furna_db < scripts/seed.sql
 
 test:
 	mvn test

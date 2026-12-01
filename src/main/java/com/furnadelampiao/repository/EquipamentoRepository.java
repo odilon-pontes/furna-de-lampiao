@@ -1,19 +1,18 @@
 package com.furnadelampiao.repository;
 
-import com.furnadelampiao.domain.Equipamento;
-import com.furnadelampiao.enums.SituacaoOperacional;
-import com.furnadelampiao.enums.TipoEquipamento;
+import com.furnadelampiao.model.Equipamento;
+import com.furnadelampiao.model.enums.SituacaoOperacional;
+import com.furnadelampiao.model.enums.TipoEquipamento;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
-import java.time.LocalDate;
+import java.util.Optional;
 
-public interface EquipamentoRepository extends Repository<Equipamento, Long> {
+public interface EquipamentoRepository extends JpaRepository<Equipamento, Long> {
 
-    Equipamento buscarPorCodPatrimonial(String codPatrimonial);
+    Optional<Equipamento> findByCodPatrimonial(String codPatrimonial);
 
-    List<Equipamento> listarPorTipo(TipoEquipamento tipo);
+    List<Equipamento> findByTipo(TipoEquipamento tipo);
 
-    List<Equipamento> listarPorSituacaoOperacional(SituacaoOperacional situacao);
-
-    List<Equipamento> listarDisponiveisEntre(LocalDate inicio, LocalDate fim);
+    List<Equipamento> findBySituacaoOperacional(SituacaoOperacional situacao);
 }

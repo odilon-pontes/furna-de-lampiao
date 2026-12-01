@@ -1,102 +1,127 @@
 package com.furnadelampiao.service;
 
-import com.furnadelampiao.domain.Caverna;
-import com.furnadelampiao.enums.UnidadeFederativa;
-import com.furnadelampiao.infra.TransacaoExecutor;
+import com.furnadelampiao.dto.PaginaResponse;
+import com.furnadelampiao.dto.caverna.CavernaCreateRequest;
+import com.furnadelampiao.dto.caverna.CavernaResponse;
+import com.furnadelampiao.dto.caverna.CavernaResumoResponse;
+import com.furnadelampiao.dto.caverna.CavernaUpdateRequest;
+import com.furnadelampiao.exception.ConflitoNegocioException;
+import com.furnadelampiao.exception.RecursoNaoEncontradoException;
+import com.furnadelampiao.exception.RegraNegocioException;
+import com.furnadelampiao.mapper.CavernaMapper;
+import com.furnadelampiao.model.Caverna;
+import com.furnadelampiao.model.enums.UnidadeFederativa;
 import com.furnadelampiao.repository.CavernaRepository;
+import com.furnadelampiao.repository.ExpedicaoRepository;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
-import javax.persistence.EntityManager;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
+@Service
 public class CavernaService {
 
-    private final EntityManager entityManager;
-    private final CavernaRepository repository;
+    private static final Set<String> CAMPOS_ORDENAVEIS = Set.of(
+            "id", "nomeOficial", "codCadastroAmbiental", "municipio", "uf",
+            "altitude", "extensao", "dataUltimaInspecao", "acessoAtualmentePermitido");
 
-    public CavernaService(EntityManager entityManager, CavernaRepository repository) {
-        this.entityManager = entityManager;
-        this.repository = repository;
+    private final CavernaRepository cavernaRepository;
+    private final ExpedicaoRepository expedicaoRepository;
+    private final CavernaMapper cavernaMapper;
+
+    public CavernaService(CavernaRepository cavernaRepository,
+            ExpedicaoRepository expedicaoRepository,
+            CavernaMapper cavernaMapper) {
+        this.cavernaRepository = cavernaRepository;
+        this.expedicaoRepository = expedicaoRepository;
+        this.cavernaMapper = cavernaMapper;
     }
 
-    public void cadastrar(Caverna caverna) {
-        validarCaverna(caverna);
-
-        Caverna existente = repository.buscarPorCodCadastroAmbiental(
-                caverna.getCodCadastroAmbiental());
-        if (existente != null) {
-            throw new IllegalArgumentException(
-                    "Já existe uma caverna cadastrada com o código ambiental "
-                            + caverna.getCodCadastroAmbiental());
+    @Transactional
+    public CavernaResponse criar(CavernaCreateRequest request) {
+        if (cavernaRepository.existsByCodCadastroAmbiental(request.codCadastroAmbiental())) {
+            throw conflitoCodigo(request.codCadastroAmbiental());
         }
-
-        TransacaoExecutor.executar(entityManager, () -> repository.salvar(caverna));
+        Caverna salva = cavernaRepository.save(cavernaMapper.toEntity(request));
+        return cavernaMapper.toResponse(salva);
     }
 
-    public Caverna buscarPorId(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("ID não pode ser nulo.");
-        }
-        return repository.buscarPorId(id);
+    @Transactional(readOnly = true)
+    public CavernaResponse buscarPorId(Long id) {
+        return cavernaMapper.toResponse(buscarEntidade(id));
     }
 
-    public List<Caverna> listarTodos() {
-        return repository.listarTodos();
+    @Transactional(readOnly = true)
+    public PaginaResponse<CavernaResumoResponse> listar(UnidadeFederativa uf, String municipio, Pageable pageable) {
+        validarOrdenacao(pageable.getSort());
+        return PaginaResponse.of(
+                cavernaRepository.findAll(filtro(uf, municipio), pageable)
+                        .map(cavernaMapper::toResumoResponse));
     }
 
-    public List<Caverna> listarPorUf(UnidadeFederativa uf) {
-        return repository.listarPorUf(uf);
+    @Transactional
+    public CavernaResponse atualizar(Long id, CavernaUpdateRequest request) {
+        Caverna caverna = buscarEntidade(id);
+        if (cavernaRepository.existsByCodCadastroAmbientalAndIdNot(request.codCadastroAmbiental(), id)) {
+            throw conflitoCodigo(request.codCadastroAmbiental());
+        }
+        cavernaMapper.updateEntity(request, caverna);
+        return cavernaMapper.toResponse(cavernaRepository.saveAndFlush(caverna));
     }
 
-    public List<Caverna> listarComAcessoPermitido() {
-        return repository.listarComAcessoPermitido();
+    @Transactional
+    public void remover(Long id) {
+        Caverna caverna = buscarEntidade(id);
+        long expedicoes = expedicaoRepository.countByCavernaId(id);
+        if (expedicoes > 0) {
+            throw new ConflitoNegocioException(
+                    "Não é possível excluir a caverna '" + caverna.getNomeOficial()
+                            + "': ela possui " + expedicoes + " expedição(ões) vinculada(s).");
+        }
+        cavernaRepository.delete(caverna);
     }
 
-    public void atualizar(Caverna caverna) {
-        validarCaverna(caverna);
-
-        if (caverna.getId() == null) {
-            throw new IllegalArgumentException(
-                    "Caverna precisa de ID para ser atualizada.");
-        }
-
-        Caverna existente = repository.buscarPorCodCadastroAmbiental(
-                caverna.getCodCadastroAmbiental());
-        if (existente != null && !existente.getId().equals(caverna.getId())) {
-            throw new IllegalArgumentException(
-                    "Já existe outra caverna cadastrada com o código ambiental "
-                            + caverna.getCodCadastroAmbiental());
-        }
-
-        TransacaoExecutor.executar(entityManager, () -> repository.atualizar(caverna));
+    private Caverna buscarEntidade(Long id) {
+        return cavernaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Caverna não encontrada: " + id));
     }
 
-    public void removerPorId(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("ID não pode ser nulo.");
-        }
-        TransacaoExecutor.executar(entityManager, () -> repository.removerPorId(id));
+    private static ConflitoNegocioException conflitoCodigo(String codigo) {
+        return new ConflitoNegocioException(
+                "Já existe uma caverna com o código de cadastro ambiental '" + codigo + "'.");
     }
 
-    private void validarCaverna(Caverna caverna) {
-        if (caverna == null) {
-            throw new IllegalArgumentException("Caverna não pode ser nula.");
+    private static void validarOrdenacao(Sort sort) {
+        for (Sort.Order ordem : sort) {
+            if (!CAMPOS_ORDENAVEIS.contains(ordem.getProperty())) {
+                throw new RegraNegocioException("Campo de ordenação inválido: '" + ordem.getProperty()
+                        + "'. Permitidos: " + new java.util.TreeSet<>(CAMPOS_ORDENAVEIS) + ".");
+            }
         }
-        if (caverna.getNomeOficial() == null || caverna.getNomeOficial().isBlank()) {
-            throw new IllegalArgumentException("Nome oficial da caverna é obrigatório.");
-        }
-        if (caverna.getCodCadastroAmbiental() == null || caverna.getCodCadastroAmbiental().isBlank()) {
-            throw new IllegalArgumentException("Código de cadastro ambiental é obrigatório.");
-        }
-        if (caverna.getUf() == null) {
-            throw new IllegalArgumentException("UF da caverna é obrigatória.");
-        }
+    }
 
-        if (caverna.getCoordenadas() == null) {
-            throw new IllegalArgumentException("Coordenadas da caverna são obrigatórias.");
-        }
+    private static Specification<Caverna> filtro(UnidadeFederativa uf, String municipio) {
+        return (root, query, cb) -> {
+            List<Predicate> predicados = new ArrayList<>();
+            if (uf != null) {
+                predicados.add(cb.equal(root.get("uf"), uf));
+            }
+            if (StringUtils.hasText(municipio)) {
+                String padrao = "%" + escaparLike(municipio.trim().toLowerCase()) + "%";
+                predicados.add(cb.like(cb.lower(root.<String>get("municipio")), padrao, '\\'));
+            }
+            return cb.and(predicados.toArray(new Predicate[0]));
+        };
+    }
 
-        if (caverna.getAcessoAtualmentePermitido() == null) {
-            caverna.setAcessoAtualmentePermitido(false);
-        }
+    private static String escaparLike(String valor) {
+        return valor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
