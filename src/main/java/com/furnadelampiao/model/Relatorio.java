@@ -3,6 +3,9 @@ package com.furnadelampiao.model;
 import com.furnadelampiao.model.enums.SituacaoRelatorioFinal;
 import lombok.*;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -37,9 +40,9 @@ public class Relatorio {
         @Column(name = "situacao", nullable = false, length = 30)
         private SituacaoRelatorioFinal situacaoRelatorioFinal;
 
-        @Lob
         @Basic(fetch = FetchType.LAZY)
-        @Column(name = "arquivo_completo", nullable = false)
+        @JdbcTypeCode(SqlTypes.VARBINARY)
+        @Column(name = "arquivo_completo", nullable = false, columnDefinition = "bytea")
         private byte[] arquivoCompleto;
 
         @Builder.Default
