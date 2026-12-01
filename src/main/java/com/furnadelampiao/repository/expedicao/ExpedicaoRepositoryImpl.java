@@ -1,222 +1,209 @@
 package com.furnadelampiao.repository.expedicao;
 
-
-import java.util.List;
-
-import org.springframework.stereotype.Repository;
-
 import com.furnadelampiao.dto.expedicao.ExpedicaoResumoResponse;
+import com.furnadelampiao.dto.expedicao.filtro.CavernaCampos;
 import com.furnadelampiao.dto.expedicao.filtro.ExpedicaoFiltro;
+import com.furnadelampiao.dto.expedicao.filtro.ParticipanteCampos;
+import com.furnadelampiao.dto.expedicao.filtro.SetorCampos;
+import com.furnadelampiao.exception.RegraNegocioException;
 import com.furnadelampiao.model.Caverna;
 import com.furnadelampiao.model.Expedicao;
 import com.furnadelampiao.model.Participacao;
+import com.furnadelampiao.model.Pessoa;
 import com.furnadelampiao.model.Setor;
-
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.*;
-
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Map;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Repository
 public class ExpedicaoRepositoryImpl implements ExpedicaoRepositoryCustom {
 
+    private static final Set<String> CAMPOS_ORDENAVEIS =
+            Set.of("id", "situacao", "inicioPrevisto", "terminoPrevisto", "orcamentoAprovado");
+
     @PersistenceContext
     private EntityManager em;
 
-    private static final Map<String, String> CAMPOS_ORDENACAO_PERMITIDOS = Map.of(
-        "id", "id",
-        "situacao", "situacao",
-        "inicioPrevisto", "inicioPrevisto",
-        "terminoPrevisto", "terminoPrevisto",
-        "orcamentoAprovado", "orcamentoAprovado"
-    );
-
     @Override
     public Page<ExpedicaoResumoResponse> buscaExpedicaoFiltro(ExpedicaoFiltro filtro, Pageable pageable) {
-        CriteriaBuilder cb = this.em.getCriteriaBuilder();
+        validarPeriodo(filtro);
 
+        CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<ExpedicaoResumoResponse> query = cb.createQuery(ExpedicaoResumoResponse.class);
         Root<Expedicao> root = query.from(Expedicao.class);
-        Join<Expedicao, Caverna> cavernaJoin = root.join("caverna");
+        Join<Expedicao, Caverna> caverna = root.join("caverna");
 
         query.select(cb.construct(
-            ExpedicaoResumoResponse.class,
-            root.get("codigo"),
-            root.get("titulo"),
-            cavernaJoin.get("nomeOficial"),
-            root.get("inicioPrevisto"),
-            root.get("terminoPrevisto"),
-            root.get("situacao")
-        ));
+                ExpedicaoResumoResponse.class,
+                root.get("codigo"),
+                root.get("titulo"),
+                caverna.get("nomeOficial"),
+                root.get("inicioPrevisto"),
+                root.get("terminoPrevisto"),
+                root.get("situacao")));
+        query.where(construirPredicates(filtro, cb, query, root, caverna));
+        query.orderBy(construirOrdenacao(pageable.getSort(), cb, root));
 
-        Predicate predicate = construirPredicates(filtro, cb, query, root, cavernaJoin);
-        query.where(predicate);
-
-        List<Order> orders = construirOrdenacao(pageable.getSort(), cb, root);
-        if (!orders.isEmpty()) {
-            query.orderBy(orders);
+        TypedQuery<ExpedicaoResumoResponse> consulta = em.createQuery(query);
+        if (pageable.isPaged()) {
+            consulta.setFirstResult(Math.toIntExact(pageable.getOffset()));
+            consulta.setMaxResults(pageable.getPageSize());
         }
 
-        TypedQuery<ExpedicaoResumoResponse> typedQuery = em.createQuery(query);
-        typedQuery.setFirstResult((int) pageable.getOffset());
-        typedQuery.setMaxResults(pageable.getPageSize());
-
-        List<ExpedicaoResumoResponse> resultados = typedQuery.getResultList();
-
-        long total = executarContagem(filtro, cb, cavernaJoin);
-
-        return new PageImpl<>(resultados, pageable, total);
+        return new PageImpl<>(consulta.getResultList(), pageable, contar(filtro, cb));
     }
 
-    private long executarContagem(ExpedicaoFiltro filtro, CriteriaBuilder cb, Join<Expedicao, Caverna> cavernaJoin) {
-        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
-        Root<Expedicao> countRoot = countQuery.from(Expedicao.class);
+    /** A contagem tem Root e joins próprios: um join não pode ser compartilhado entre queries. */
+    private long contar(ExpedicaoFiltro filtro, CriteriaBuilder cb) {
+        CriteriaQuery<Long> query = cb.createQuery(Long.class);
+        Root<Expedicao> root = query.from(Expedicao.class);
+        Join<Expedicao, Caverna> caverna = root.join("caverna");
 
-        Predicate countPredicate = construirPredicates(filtro, cb, countQuery, countRoot, cavernaJoin);
+        query.select(cb.count(root));
+        query.where(construirPredicates(filtro, cb, query, root, caverna));
 
-        countQuery.select(cb.count(countRoot));
-        countQuery.where(countPredicate);
-
-        return em.createQuery(countQuery).getSingleResult();
+        return em.createQuery(query).getSingleResult();
     }
 
-    private Predicate construirPredicates(
-            ExpedicaoFiltro filtro,
-            CriteriaBuilder cb,
-            AbstractQuery<?> query,
-            Root<Expedicao> root,
-            Join<Expedicao, Caverna> cavernaJoin) {
-
-        Predicate predicate = cb.conjunction();
-
+    private Predicate[] construirPredicates(ExpedicaoFiltro filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
+                                            Root<Expedicao> root, Join<Expedicao, Caverna> caverna) {
+        List<Predicate> predicates = new ArrayList<>();
         if (filtro == null) {
-            return predicate;
+            return new Predicate[0];
         }
 
         if (filtro.situacao() != null) {
-            predicate = cb.and(
-                predicate,
-                cb.equal(root.get("situacao"), filtro.situacao())
-            );
+            predicates.add(cb.equal(root.get("situacao"), filtro.situacao()));
         }
-
+        // Sobreposição: ainda não terminou no início do período e já começou no término dele.
         if (filtro.inicio() != null) {
-            predicate = cb.and(
-                predicate,
-                cb.greaterThanOrEqualTo(root.get("inicioPrevisto"), filtro.inicio())
-            );
+            predicates.add(cb.greaterThanOrEqualTo(root.<LocalDateTime>get("terminoPrevisto"), filtro.inicio()));
         }
-
         if (filtro.termino() != null) {
-            predicate = cb.and(
-                predicate,
-                cb.lessThanOrEqualTo(root.get("terminoPrevisto"), filtro.termino())
-            );
+            predicates.add(cb.lessThanOrEqualTo(root.<LocalDateTime>get("inicioPrevisto"), filtro.termino()));
         }
-
         if (filtro.orcamentoMinimo() != null) {
-            predicate = cb.and(
-                predicate,
-                cb.greaterThanOrEqualTo(root.get("orcamentoAprovado"), filtro.orcamentoMinimo())
-            );
+            predicates.add(cb.greaterThanOrEqualTo(root.get("orcamentoAprovado"), filtro.orcamentoMinimo()));
         }
-
         if (filtro.orcamentoMaximo() != null) {
-            predicate = cb.and(
-                predicate,
-                cb.lessThanOrEqualTo(root.get("orcamentoAprovado"), filtro.orcamentoMaximo())
-            );
+            predicates.add(cb.lessThanOrEqualTo(root.get("orcamentoAprovado"), filtro.orcamentoMaximo()));
         }
 
-        if (filtro.caverna() != null) {
-            if (filtro.caverna().id() != null) {
-                predicate = cb.and(
-                    predicate,
-                    cb.equal(cavernaJoin.get("id"), filtro.caverna().id())
-                );
-            }
+        filtrarCaverna(filtro.caverna(), cb, caverna, predicates);
+        filtrarParticipante(filtro.participante(), cb, query, root, predicates);
+        filtrarSetor(filtro.setor(), cb, query, root, predicates);
 
-            if (filtro.caverna().nome() != null) {
-                predicate = cb.and(
-                    predicate,
-                    cb.like(
-                        cb.lower(cavernaJoin.get("nomeOficial")),
-                        "%" + filtro.caverna().nome().toLowerCase() + "%"
-                    )
-                );
-            }
-
-            if (filtro.caverna().uf() != null) {
-                predicate = cb.and(
-                    predicate,
-                    cb.equal(cavernaJoin.get("uf"), filtro.caverna().uf())
-                );
-            }
-        }
-
-        if (filtro.participacoes() != null && !filtro.participacoes().isEmpty()) {
-            Subquery<Long> subqueryParticipacao = query.subquery(Long.class);
-            Root<Participacao> rootSubqueryParticipacao = subqueryParticipacao.from(Participacao.class);
-
-            subqueryParticipacao.select(rootSubqueryParticipacao.get("id"))
-                .where(cb.and(
-                    cb.equal(
-                        rootSubqueryParticipacao.get("expedicao").get("id"),
-                        root.get("id")
-                    ),
-                    rootSubqueryParticipacao.get("id").in(filtro.participacoes())
-                ));
-
-            predicate = cb.and(
-                predicate,
-                cb.exists(subqueryParticipacao)
-            );
-        }
-
-        if (filtro.setores() != null && !filtro.setores().isEmpty()) {
-            Subquery<Long> subquerySetor = query.subquery(Long.class);
-            Root<Setor> rootSubquerySetor = subquerySetor.from(Setor.class);
-
-            subquerySetor.select(rootSubquerySetor.get("id"))
-                .where(cb.and(
-                    rootSubquerySetor.get("id").in(root.get("setoresVisitados")),
-                    rootSubquerySetor.get("id").in(filtro.setores())
-                ));
-
-            predicate = cb.and(
-                predicate,
-                cb.exists(subquerySetor)
-            );
-        }
-
-        return predicate;
+        return predicates.toArray(Predicate[]::new);
     }
 
+    private void filtrarCaverna(CavernaCampos filtro, CriteriaBuilder cb, Join<Expedicao, Caverna> caverna,
+                                List<Predicate> predicates) {
+        if (filtro == null) {
+            return;
+        }
+        if (filtro.id() != null) {
+            predicates.add(cb.equal(caverna.get("id"), filtro.id()));
+        }
+        if (temTexto(filtro.nome())) {
+            predicates.add(cb.like(cb.lower(caverna.get("nomeOficial")), contendo(filtro.nome())));
+        }
+        if (filtro.uf() != null) {
+            predicates.add(cb.equal(caverna.get("uf"), filtro.uf()));
+        }
+    }
+
+    private void filtrarParticipante(ParticipanteCampos filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
+                                     Root<Expedicao> root, List<Predicate> predicates) {
+        if (filtro == null || (filtro.id() == null && !temTexto(filtro.nome()))) {
+            return;
+        }
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<Participacao> participacao = subquery.from(Participacao.class);
+        Join<Participacao, Pessoa> pessoa = participacao.join("pessoa");
+
+        List<Predicate> condicoes = new ArrayList<>();
+        condicoes.add(cb.equal(participacao.get("expedicao").get("id"), root.get("id")));
+        if (filtro.id() != null) {
+            condicoes.add(cb.equal(pessoa.get("id"), filtro.id()));
+        }
+        if (temTexto(filtro.nome())) {
+            condicoes.add(cb.like(cb.lower(pessoa.get("nome")), contendo(filtro.nome())));
+        }
+
+        subquery.select(participacao.get("id")).where(condicoes.toArray(Predicate[]::new));
+        predicates.add(cb.exists(subquery));
+    }
+
+    private void filtrarSetor(SetorCampos filtro, CriteriaBuilder cb, CriteriaQuery<?> query,
+                              Root<Expedicao> root, List<Predicate> predicates) {
+        if (filtro == null || (filtro.id() == null && filtro.dificuldade() == null)) {
+            return;
+        }
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<Expedicao> expedicaoExterna = subquery.correlate(root);
+        Join<Expedicao, Setor> setor = expedicaoExterna.join("setoresVisitados");
+
+        List<Predicate> condicoes = new ArrayList<>();
+        if (filtro.id() != null) {
+            condicoes.add(cb.equal(setor.get("id"), filtro.id()));
+        }
+        if (filtro.dificuldade() != null) {
+            condicoes.add(cb.equal(setor.get("nivelEstimadoDificuldade"), filtro.dificuldade()));
+        }
+
+        subquery.select(setor.get("id")).where(condicoes.toArray(Predicate[]::new));
+        predicates.add(cb.exists(subquery));
+    }
+
+    /** O id entra sempre como último critério, para a paginação ser estável. */
     private List<Order> construirOrdenacao(Sort sort, CriteriaBuilder cb, Root<Expedicao> root) {
-        List<Order> orders = new ArrayList<>();
+        List<Order> ordens = new ArrayList<>();
+        boolean ordenaPorId = false;
 
-        if (sort.isUnsorted()) {
-            return orders;
-        }
-
-        for (Sort.Order sortOrder : sort) {
-            String propriedade = sortOrder.getProperty();
-
-            if (CAMPOS_ORDENACAO_PERMITIDOS.containsKey(propriedade)) {
-                String atributoEntidade = CAMPOS_ORDENACAO_PERMITIDOS.get(propriedade);
-                Path<?> path = root.get(atributoEntidade);
-                orders.add(sortOrder.isAscending() ? cb.asc(path) : cb.desc(path));
+        for (Sort.Order pedido : sort) {
+            String campo = pedido.getProperty();
+            if (!CAMPOS_ORDENAVEIS.contains(campo)) {
+                throw new RegraNegocioException("Campo de ordenação inválido: " + campo);
             }
+            ordens.add(pedido.isAscending() ? cb.asc(root.get(campo)) : cb.desc(root.get(campo)));
+            ordenaPorId |= "id".equals(campo);
         }
+        if (!ordenaPorId) {
+            ordens.add(cb.asc(root.get("id")));
+        }
+        return ordens;
+    }
 
-        return orders;
+    private static void validarPeriodo(ExpedicaoFiltro filtro) {
+        if (filtro != null && filtro.inicio() != null && filtro.termino() != null
+                && filtro.termino().isBefore(filtro.inicio())) {
+            throw new RegraNegocioException("O término do período não pode ser anterior ao início.");
+        }
+    }
+
+    private static boolean temTexto(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    private static String contendo(String valor) {
+        return "%" + valor.trim().toLowerCase(Locale.ROOT) + "%";
     }
 }
