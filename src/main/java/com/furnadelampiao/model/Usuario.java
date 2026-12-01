@@ -1,4 +1,4 @@
-package com.furnadelampiao.security;
+package com.furnadelampiao.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,6 +20,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.util.HashSet;
 import java.util.Set;
+
+import com.furnadelampiao.security.Perfil;
 
 @Entity
 @Table(name = "tb_usuario", uniqueConstraints = @UniqueConstraint(name = "uk_usuario_username", columnNames = "username"))

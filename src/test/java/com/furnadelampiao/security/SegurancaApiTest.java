@@ -1,6 +1,8 @@
 package com.furnadelampiao.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.furnadelampiao.model.Usuario;
+import com.furnadelampiao.repository.UsuarioRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

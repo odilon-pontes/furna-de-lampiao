@@ -7,9 +7,10 @@ import com.furnadelampiao.exception.ConflitoNegocioException;
 import com.furnadelampiao.exception.RecursoNaoEncontradoException;
 import com.furnadelampiao.exception.RegraNegocioException;
 import com.furnadelampiao.mapper.UsuarioMapper;
+import com.furnadelampiao.model.Usuario;
+import com.furnadelampiao.repository.UsuarioRepository;
 import com.furnadelampiao.security.Perfil;
-import com.furnadelampiao.security.Usuario;
-import com.furnadelampiao.security.UsuarioRepository;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
